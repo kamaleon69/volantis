@@ -55,9 +55,9 @@ class Handler(http.server.SimpleHTTPRequestHandler):
         pass
 
     def do_GET(self):
-        if "/latest/download/" in self.path:
+        if self.path == "/volantis.txt":
             self.send_response(302)
-            self.send_header("Location", "/download/v1.2.0/volantis.txt")
+            self.send_header("Location", "/real/volantis.txt")
             self.end_headers()
         else:
             super().do_GET()
@@ -94,14 +94,14 @@ class UpdateTest(unittest.TestCase):
         self.vpk = self.publish(self.files)
 
     def publish(self, files):
-        folder = self.site / "download/v1.2.0"
-        folder.mkdir(parents=True, exist_ok=True)
+        folder = self.site
+        (folder / "real").mkdir(exist_ok=True)
         vpk = folder / "H.vpk"
         with zipfile.ZipFile(vpk, "w", zipfile.ZIP_DEFLATED) as z:
             for i, (name, data) in enumerate(files.items()):
                 z.writestr(name, data, zipfile.ZIP_STORED if i % 2 else zipfile.ZIP_DEFLATED)
         data = vpk.read_bytes()
-        (folder / "volantis.txt").write_text(f"version=1.2.0\nvita.file=H.vpk\nvita.size={len(data)}\nvita.sha256={hashlib.sha256(data).hexdigest()}\n")
+        (folder / "real/volantis.txt").write_text(f"version=1.2.0\nvita.file=H.vpk\nvita.size={len(data)}\nvita.sha256={hashlib.sha256(data).hexdigest()}\n")
         return vpk
 
     def run_mode(self, *args):

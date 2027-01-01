@@ -2,7 +2,7 @@
 """Prepara una versión: copia los dos archivos con su nombre y escribe volantis.txt, que leen las apps.
 
 Uso: publicar.py 1.2.0 app.vpk instalador.exe carpeta "Notas en español" "Notes in English"
-Después se suben los tres archivos a una versión de GitHub con la etiqueta v1.2.0.
+Después se suben los tres archivos a la rama «versiones», que solo guarda la última.
 """
 import hashlib
 import pathlib

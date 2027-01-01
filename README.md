@@ -8,7 +8,7 @@ Juega en la PS Vita a los juegos de tu propio PC, con conexión directa entre lo
 
 ## Instalar
 
-Descarga los dos archivos de la [última versión](https://github.com/kamaleon69/volantis/releases/latest):
+Descarga los dos archivos de la [última versión](https://github.com/kamaleon69/volantis/tree/versiones):
 
 1. **Volantis-PC**: ábrelo en Windows 10 u 11 y pulsa «Preparar mi PC». Instala [Sunshine](https://github.com/LizardByte/Sunshine) y lo configura.
 2. **Volantis-Vita**: instala el VPK con VitaShell, pulsa «Añadir PC» y escribe en el PC el código que salga.

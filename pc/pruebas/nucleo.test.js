@@ -65,7 +65,7 @@ test('versiones nuevas', async () => {
   assert.equal(a.leerVersion(ficha).notas, 'Modo a=b');
   for (const [x, y] of [['Volantis-PC', '../x'], ['.exe', '.bat'], [sha, 'zz'], ['size=1', 'size=-1']]) assert.equal(a.leerVersion(ficha.replace(x, y)), null, y);
   let servido = datos;
-  const s = http.createServer((q, r) => { if (q.url === '/latest/download/volantis.txt') r.end(ficha); else if (q.url === '/download/v1.2.0/Volantis-PC-1.2.0.exe') r.end(servido); else { r.statusCode = 404; r.end(); } });
+  const s = http.createServer((q, r) => { if (q.url === '/volantis.txt') r.end(ficha); else if (q.url === '/Volantis-PC-1.2.0.exe') r.end(servido); else { r.statusCode = 404; r.end(); } });
   await new Promise((r) => s.listen(0, r)); const o = `http://127.0.0.1:${s.address().port}`; const d = path.join(temporal(), 'v');
   const v = await a.buscar('1.1.0', o); assert.equal(v.version, '1.2.0'); assert.equal(await a.buscar('1.2.0', o), null); assert.equal(await a.buscar('1.0.0', `${o}/no`), null);
   assert.ok(fs.existsSync(await a.bajar(v, d, () => {}, o)));

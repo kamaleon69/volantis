@@ -28,7 +28,7 @@
 #endif
 
 #ifndef VOLANTIS_UPDATE_URL
-#define VOLANTIS_UPDATE_URL "https://github.com/kamaleon69/volantis/releases"
+#define VOLANTIS_UPDATE_URL "https://raw.githubusercontent.com/kamaleon69/volantis/versiones"
 #endif
 #ifndef VOLANTIS_DATA
 #define VOLANTIS_DATA "ux0:data/volantis"
@@ -354,7 +354,7 @@ bool findRelease(const std::string& language, Release& release)
     Download d;
     d.text  = &text;
     d.limit = 64 * 1024;
-    return get(std::string(VOLANTIS_UPDATE_URL) + "/latest/download/volantis.txt", d) && parseRelease(text, language, release);
+    return get(std::string(VOLANTIS_UPDATE_URL) + "/volantis.txt", d) && parseRelease(text, language, release);
 }
 
 bool prepare(const Release& release, const std::function<void(int)>& progress)
@@ -371,7 +371,7 @@ bool prepare(const Release& release, const std::function<void(int)>& progress)
         d.hash     = hash.get();
         d.limit    = release.size;
         d.progress = &progress;
-        ok         = get(std::string(VOLANTIS_UPDATE_URL) + "/download/v" + release.version + "/" + release.file, d) && d.done == release.size;
+        ok         = get(std::string(VOLANTIS_UPDATE_URL) + "/" + release.file, d) && d.done == release.size;
         ok         = closeWritten(file) && ok;
 
         unsigned char digest[EVP_MAX_MD_SIZE];

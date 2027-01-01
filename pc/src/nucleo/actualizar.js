@@ -2,7 +2,7 @@
 const fs = require('node:fs'); const path = require('node:path');
 const { descargar } = require('./windows');
 
-const ORIGEN = 'https://github.com/kamaleon69/volantis/releases';
+const ORIGEN = 'https://raw.githubusercontent.com/kamaleon69/volantis/versiones';
 const MAXIMO = 300 * 1024 * 1024;
 
 const numeros = (v) => (/^\d{1,4}\.\d{1,4}\.\d{1,4}$/.test(v) ? v.split('.').map(Number) : null);
@@ -21,7 +21,7 @@ function leerVersion(texto) {
 }
 
 async function buscar(actual, origen = ORIGEN) {
-  const r = await fetch(`${origen}/latest/download/volantis.txt`, { redirect: 'follow', signal: AbortSignal.timeout(15000) });
+  const r = await fetch(`${origen}/volantis.txt`, { redirect: 'follow', signal: AbortSignal.timeout(15000) });
   if (!r.ok) return null;
   const v = leerVersion((await r.text()).slice(0, 65536));
   return v && esNueva(v.version, actual) ? v : null;
@@ -30,7 +30,7 @@ async function buscar(actual, origen = ORIGEN) {
 async function bajar(version, carpeta, avisar, origen = ORIGEN) {
   await fs.promises.rm(carpeta, { recursive: true, force: true });
   await fs.promises.mkdir(carpeta, { recursive: true });
-  return descargar(path.join(carpeta, version.archivo), avisar, { url: `${origen}/download/v${version.version}/${version.archivo}`, sha256: version.sha256, tamano: version.tamano, nombre: 'la versión nueva' });
+  return descargar(path.join(carpeta, version.archivo), avisar, { url: `${origen}/${version.archivo}`, sha256: version.sha256, tamano: version.tamano, nombre: 'la versión nueva' });
 }
 
 module.exports = { ORIGEN, esNueva, leerVersion, buscar, bajar };
