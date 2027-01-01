@@ -6,12 +6,13 @@ Juega en la PS Vita a los juegos de tu propio PC, con conexión directa entre lo
 
 ## Instalar
 
-Descarga los dos archivos de la [última versión](https://github.com/kamaleon69/volantis/tree/versiones):
+Descarga los archivos de la [última versión](https://github.com/kamaleon69/volantis/tree/versiones):
 
 1. **Volantis-PC**: ábrelo en Windows 10 u 11 y pulsa «Preparar mi PC». Instala [Sunshine](https://github.com/LizardByte/Sunshine) y lo configura.
 2. **Volantis-Vita**: instala el VPK con VitaShell, pulsa «Añadir PC» y escribe en el PC el código que salga.
+3. **Volantis-Android** (opcional): instala el APK en un móvil o tableta con Android 8 o posterior para jugar y manejar el PC desde ahí.
 
-Después, las dos apps se actualizan solas cuando hay una versión nueva.
+Después, las apps se actualizan solas cuando hay una versión nueva.
 
 ## Qué hace
 
@@ -26,6 +27,7 @@ Después, las dos apps se actualizan solas cuando hay una versión nueva.
 
 - [`vita/`](vita): app de PS Vita, derivada de [Moonlight Vita](https://github.com/xyzz/vita-moonlight).
 - [`pc/`](pc): app de Windows, en Electron.
+- [`android/`](android): app de Android, derivada de [Moonlight Android](https://github.com/moonlight-stream/moonlight-android).
 - [`publicar.py`](publicar.py): prepara los archivos de una versión.
 
 Licencia [GPL-3.0](LICENSE). Créditos en [`vita/CREDITOS.txt`](vita/CREDITOS.txt). Proyecto sin relación con HBO, George R. R. Martin, Valve ni Sony.
