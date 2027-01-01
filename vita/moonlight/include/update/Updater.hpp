@@ -9,7 +9,7 @@
 #include <functional>
 #include <string>
 
-#define VOLANTIS_VERSION "1.2.0"
+#define VOLANTIS_VERSION "1.3.0"
 
 // New versions are published next to the source code. The console reads a short text file with the
 // newest one, downloads the package, checks it and leaves it ready; the next start puts it in place.
