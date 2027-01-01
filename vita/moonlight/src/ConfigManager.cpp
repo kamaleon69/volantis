@@ -428,7 +428,7 @@ VideoSettings ConfigManager::getVideoSettings() const
     settings.capture_ps_button            = get("video", "capture_ps_button", "true") == "true";
     settings.render_mode                  = parseInt(get("video", "render_mode", "0"), 0);
     settings.pixel_format_mode            = parseInt(get("video", "pixel_format_mode", "1"), 1);
-    settings.gamepad_type                 = static_cast<GamepadType>(parseInt(get("video", "gamepad_type", "0"), 0));
+    settings.gamepad_type                 = static_cast<GamepadType>(parseInt(get("video", "pad_type", "1"), 1));
     settings.swap_shoulder_buttons        = get("video", "swap_shoulder_buttons", "true") == "true";
     settings.swap_interval                = parseInt(get("video", "swap_interval", "2"), 2);
     settings.custom_buttons               = get("buttons", "custom", "false") == "true";
@@ -519,7 +519,7 @@ VideoSettings ConfigManager::getVideoSettings() const
     settings.front_touch_offset       = std::clamp(settings.front_touch_offset, 0, 200);
     settings.front_touch_size         = std::clamp(settings.front_touch_size, 50, 300);
     if (settings.gamepad_type != GAMEPAD_TYPE_XBOX && settings.gamepad_type != GAMEPAD_TYPE_PS4)
-        settings.gamepad_type = GAMEPAD_TYPE_XBOX;
+        settings.gamepad_type = GAMEPAD_TYPE_PS4;
 
     return settings;
 }
@@ -559,7 +559,7 @@ void ConfigManager::setVideoSettings(const VideoSettings& settings)
     set("video", "capture_ps_button", settings.capture_ps_button ? "true" : "false");
     set("video", "render_mode", std::to_string(settings.render_mode));
     set("video", "pixel_format_mode", std::to_string(settings.pixel_format_mode));
-    set("video", "gamepad_type", std::to_string(static_cast<int>(settings.gamepad_type)));
+    set("video", "pad_type", std::to_string(static_cast<int>(settings.gamepad_type)));
     set("video", "swap_shoulder_buttons", settings.swap_shoulder_buttons ? "true" : "false");
     set("video", "swap_interval", std::to_string(settings.swap_interval));
     set("buttons", "custom", settings.custom_buttons ? "true" : "false");

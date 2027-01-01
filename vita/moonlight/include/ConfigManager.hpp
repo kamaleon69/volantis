@@ -87,7 +87,7 @@ struct VideoSettings
     int render_mode       = 0; // Legacy or FFmpeg
     int pixel_format_mode = 1; // RGBA or YUV420
 
-    GamepadType gamepad_type = GAMEPAD_TYPE_XBOX;
+    GamepadType gamepad_type = GAMEPAD_TYPE_PS4;
 
     bool swap_shoulder_buttons = true;
 

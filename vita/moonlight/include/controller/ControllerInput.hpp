@@ -110,7 +110,7 @@ class ControllerInputManager
     IKeyboard* activeKeyboard   = nullptr;
     bool activeKeyboardSeenOpen = false;
 
-    GamepadType currentGamepadType = GAMEPAD_TYPE_XBOX;
+    GamepadType currentGamepadType = GAMEPAD_TYPE_PS4;
 
     bool swapShoulderButtons = false;
     bool customButtons       = false;

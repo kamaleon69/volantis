@@ -72,7 +72,7 @@ const ordenes = {
   estado: () => volantis.estado(),
   preparar: () => volantis.preparar(avisar),
   mando: () => volantis.mandoVirtual(),
-  emparejar: (pin) => volantis.emparejar(String(pin)),
+  emparejar: (pin, tipo) => volantis.emparejar(String(pin), tipo === 'movil' ? 'Móvil' : 'PS Vita'),
   quitarConsola: (id) => volantis.sunshine.quitarConsola(String(id)),
   ponerNombrePc: (t) => volantis.ponerNombrePc(String(t)),
   ponerApodo: (id, t) => volantis.ponerApodo(String(id), String(t)),

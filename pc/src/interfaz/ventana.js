@@ -32,8 +32,8 @@ const listo = {
 };
 const detalle = {
   preparar: () => listo.preparar() ? 'PC preparado' : 'Empieza aquí',
-  vita: () => listo.vita() ? (estado.consolas.length === 1 ? 'Conectada' : `${estado.consolas.length} conectadas`) : 'Sin conectar',
-  juegos: () => listo.juegos() ? `${estado.juegos.length} en la Vita` : 'Elige cuáles',
+  vita: () => listo.vita() ? (estado.consolas.length === 1 ? 'Uno conectado' : `${estado.consolas.length} conectados`) : 'Ninguno todavía',
+  juegos: () => listo.juegos() ? `${estado.juegos.length} en tus dispositivos` : 'Elige cuáles',
   fuera: () => listo.fuera() ? 'Preparado' : 'Opcional',
 };
 
@@ -43,38 +43,43 @@ function apodo(actual, etiqueta, guardar, hecho) {
   return crear('span', { clase: 'fila' }, campo, boton('Guardar', () => hacer(() => guardar(campo.value), hecho)));
 }
 
+// Qué se está emparejando: da el nombre con el que sale en la lista.
+let tipo = 'vita';
+
 const vistas = {
   preparar() {
     if (estado.sunshine === 'listo') {
       const hijos = [crear('h2', {}, 'Tu PC está preparado'), p(['Nombre: ', crear('b', {}, estado.nombrePc || 'PC'), '. Dirección en casa: ', crear('code', {}, estado.red?.ip || 'sin red')])];
-      hijos.push(crear('div', { clase: 'fila' }, 'Apodo de este PC', apodo(estado.nombrePc || '', 'Apodo de este PC', (t) => volantis.ponerNombrePc(t), 'Apodo guardado. Así saldrá al añadirlo en la Vita.')));
-      if (estado.faltaMando) hijos.push(crear('div', { clase: 'caja' }, crear('p', {}, crear('span', { clase: 'punto regular' }), 'Falta el mando virtual, que es lo que recibe los botones de la Vita.'), crear('div', { clase: 'fila', style: '' }, boton('Instalar el mando', () => hacer(() => volantis.mando(), 'Mando instalado. Si no responde, reinicia el PC.'), 'oro'))));
+      hijos.push(crear('div', { clase: 'fila' }, 'Apodo de este PC', apodo(estado.nombrePc || '', 'Apodo de este PC', (t) => volantis.ponerNombrePc(t), 'Apodo guardado. Así saldrá al añadirlo en tus dispositivos.')));
+      if (estado.faltaMando) hijos.push(crear('div', { clase: 'caja' }, crear('p', {}, crear('span', { clase: 'punto regular' }), 'Falta el mando virtual, que es lo que recibe los botones de tus dispositivos.'), crear('div', { clase: 'fila', style: '' }, boton('Instalar el mando', () => hacer(() => volantis.mando(), 'Mando instalado. Si no responde, reinicia el PC.'), 'oro'))));
       hijos.push(crear('div', { clase: 'caja' }, crear('p', {}, crear('span', { clase: `punto ${estado.red?.wifi ? 'regular' : 'bien'}` }), estado.red?.wifi ? 'El PC va por Wi-Fi. Con cable al router los botones responden antes.' : 'El PC va por cable: es lo mejor para que los botones respondan rápido.')));
       const arranque = crear('input', { type: 'checkbox', onchange: (e) => volantis.arranque(e.target.checked).catch((x) => aviso(x.message)) });
       volantis.arranque().then((v) => { arranque.checked = v; }).catch(() => {});
       hijos.push(crear('label', { clase: 'fila' }, arranque, 'Abrir Volantis con Windows, para tener al día la dirección de casa'));
-      hijos.push(crear('div', { clase: 'fila' }, estado.consolas.length ? boton('Ver los juegos', () => ir('juegos'), 'oro') : boton('Conectar la Vita', () => ir('vita'), 'oro'), boton('Revisar otra vez', () => hacer(() => volantis.preparar(), 'Todo en orden'))));
+      hijos.push(crear('div', { clase: 'fila' }, estado.consolas.length ? boton('Ver los juegos', () => ir('juegos'), 'oro') : boton('Conectar un dispositivo', () => ir('vita'), 'oro'), boton('Revisar otra vez', () => hacer(() => volantis.preparar(), 'Todo en orden'))));
       return hijos;
     }
     const yaEstaba = estado.instalado;
     return [
       crear('h2', {}, yaEstaba ? 'Vamos a poner en marcha tu PC' : 'Vamos a preparar tu PC'),
-      p(yaEstaba ? 'Sunshine, el programa que envía la imagen del juego, ya está en este PC. Volantis lo configura para la Vita.' : 'Volantis instala Sunshine, un programa libre que envía la imagen del juego a la Vita, y lo deja configurado. Se descarga de su página oficial y se comprueba antes de abrirlo.'),
+      p(yaEstaba ? 'Sunshine, el programa que envía la imagen del juego, ya está en este PC. Volantis lo configura para tus dispositivos.' : 'Volantis instala Sunshine, un programa libre que envía la imagen del juego a tus dispositivos, y lo deja configurado. Se descarga de su página oficial y se comprueba antes de abrirlo.'),
       p('Windows te pedirá permiso. No hace falta crear ninguna cuenta y nada pasa por servidores de otros.', 'texto suave'),
       crear('div', { clase: 'fila' }, boton(yaEstaba ? 'Configurar' : 'Preparar mi PC', preparar, 'oro')),
     ];
   },
   vita() {
     if (estado.sunshine !== 'listo') return primeroPreparar();
-    const hijos = [crear('h2', {}, 'Conecta tu Vita')];
-    for (const c of estado.consolas) hijos.push(crear('div', { clase: 'caja fila' }, crear('span', {}, crear('span', { clase: 'punto bien' }), c.nombre), apodo(c.nombre, `Apodo de ${c.nombre}`, (t) => volantis.ponerApodo(c.id, t), 'Apodo guardado'), boton('Quitar', () => { if (confirm(`¿Quitar ${c.nombre}? Habrá que conectarla de nuevo para jugar.`)) hacer(() => volantis.quitarConsola(c.id), 'Vita quitada'); })));
-    hijos.push(crear('ol', { clase: 'texto' }, crear('li', {}, 'En la Vita, abre Volantis y pulsa Añadir PC.'), crear('li', {}, 'Elige este PC en la lista. Si no sale, escribe la dirección ', crear('code', {}, estado.red?.ip || 'sin red'), '.'), crear('li', {}, 'Escribe aquí el código de cuatro cifras que aparece en la Vita.')));
+    const hijos = [crear('h2', {}, 'Mis dispositivos')];
+    for (const c of estado.consolas) hijos.push(crear('div', { clase: 'caja fila' }, crear('span', {}, crear('span', { clase: 'punto bien' }), c.nombre), apodo(c.nombre, `Apodo de ${c.nombre}`, (t) => volantis.ponerApodo(c.id, t), 'Apodo guardado'), boton('Quitar', () => { if (confirm(`¿Quitar ${c.nombre}? Habrá que conectarlo de nuevo para jugar.`)) hacer(() => volantis.quitarConsola(c.id), 'Dispositivo quitado'); })));
+    hijos.push(crear('ol', { clase: 'texto' }, crear('li', {}, 'En la Vita o en el móvil, abre Volantis y pulsa Añadir PC.'), crear('li', {}, 'Elige este PC en la lista. Si no sale, escribe la dirección ', crear('code', {}, estado.red?.ip || 'sin red'), '.'), crear('li', {}, 'Escribe aquí el código de cuatro cifras que aparece en su pantalla.')));
+    const elegir = (valor, texto) => crear('label', { clase: 'fila' }, crear('input', { type: 'radio', name: 'tipo', checked: tipo === valor, onchange: () => { tipo = valor; } }), texto);
+    hijos.push(crear('div', { clase: 'fila' }, 'Vas a conectar:', elegir('vita', 'PS Vita'), elegir('movil', 'Móvil')));
     const casillas = [0, 1, 2, 3].map((n) => crear('input', { inputMode: 'numeric', maxLength: 1, autocomplete: 'off', 'aria-label': `Cifra ${n + 1}` }));
     const enviar = async () => {
       const pin = casillas.map((c) => c.value).join('');
       if (!/^\d{4}$/.test(pin)) return aviso('Faltan cifras del código');
-      const bien = await hacer(() => volantis.emparejar(pin));
-      if (bien) { aviso('Vita conectada. Ya puedes elegir los juegos.', true); ir('juegos'); } else if (bien === false) aviso('No coincide. Comprueba que el código sigue en la pantalla de la Vita.');
+      const bien = await hacer(() => volantis.emparejar(pin, tipo));
+      if (bien) { aviso('Conectado. Ya puedes elegir los juegos.', true); ir('juegos'); } else if (bien === false) aviso('No coincide. Comprueba que el código sigue en la pantalla del dispositivo.');
       return undefined;
     };
     casillas.forEach((c, n) => {
@@ -87,10 +92,10 @@ const vistas = {
   },
   juegos() {
     if (estado.sunshine !== 'listo') return primeroPreparar();
-    const hijos = [crear('h2', {}, 'Juegos para la Vita'), p('Siguen en tu PC: en la Vita solo se añade un acceso para abrirlos.')];
+    const hijos = [crear('h2', {}, 'Juegos para tus dispositivos'), p('Siguen en tu PC: en tus dispositivos solo se añade un acceso para abrirlos.')];
     if (!encontrados) { hijos.push(p('Buscando tus juegos...', 'suave')); buscar(); return hijos; }
     const cual = (todos, titulo, texto) => crear('label', { clase: `caja ${estado.todos === todos ? 'destacado' : ''}` },
-      crear('input', { type: 'radio', name: 'cuales', checked: estado.todos === todos, onchange: async () => { await hacer(() => volantis.ponerTodos(todos), todos ? 'Todos tus juegos están en la Vita' : 'Ahora eliges tú'); encontrados = null; pintar(); } }),
+      crear('input', { type: 'radio', name: 'cuales', checked: estado.todos === todos, onchange: async () => { await hacer(() => volantis.ponerTodos(todos), todos ? 'Todos tus juegos están en tus dispositivos' : 'Ahora eliges tú'); encontrados = null; pintar(); } }),
       crear('span', {}, titulo, crear('small', {}, texto)));
     hijos.push(crear('div', { clase: 'juegos modos' },
       cual(true, 'Todos los juegos', 'Los que tienes y los que instales más adelante'),
@@ -104,7 +109,7 @@ const vistas = {
     if (!encontrados.length) hijos.push(p('No he encontrado juegos de Steam, Epic o GOG en este PC. Puedes añadir los tuyos abajo.', 'suave'));
     hijos.push(crear('div', { clase: 'juegos' }, encontrados.map((j) => {
       const c = crear('input', { type: 'checkbox', checked: j.puesto || j.destacado, disabled: estado.todos && !j.clave.startsWith('otro-') }); marcas.set(j, c);
-      return crear('label', { clase: `caja ${j.destacado ? 'destacado' : ''}` }, c, crear('span', {}, j.nombre, crear('small', {}, j.tienda + (j.puesto && !j.clave.startsWith('otro-') ? ' · ya está en la Vita' : ''))));
+      return crear('label', { clase: `caja ${j.destacado ? 'destacado' : ''}` }, c, crear('span', {}, j.nombre, crear('small', {}, j.tienda + (j.puesto && !j.clave.startsWith('otro-') ? ' · ya está puesto' : ''))));
     })));
     hijos.push(crear('div', { clase: 'fila' },
       boton('Guardar', async () => {
@@ -115,7 +120,7 @@ const vistas = {
       boton('Añadir otro juego', anadir), boton('Buscar otra vez', () => { encontrados = null; pintar(); })));
     if (nuevo) hijos.push(fichaNuevo());
     if (modos.some((m) => m.clave === 'steam')) hijos.push(crear('details', { clase: 'caja' }, crear('summary', {}, 'Modo Steam: cómo sacarle partido en la Vita'), crear('ul', { clase: 'texto' },
-      crear('li', {}, 'Abre Steam en el PC e inicia sesión una vez. Después ya puedes entrar desde la Vita.'),
+      crear('li', {}, 'Abre Steam en el PC e inicia sesión una vez. Después ya puedes entrar desde tus dispositivos.'),
       crear('li', {}, 'Si la letra se ve pequeña, súbela en los ajustes de Steam, en Accesibilidad.'),
       crear('li', {}, 'Durante la partida, pulsa SELECT + START: ahí están el menú de Steam y su menú rápido, como los botones de la Steam Deck.'),
       crear('li', {}, 'Para ver aquí los juegos de otras tiendas, en Steam usa «Juegos» y «Añadir un producto que no es de Steam».'))));
@@ -131,14 +136,14 @@ const vistas = {
   fuera() {
     if (estado.sunshine !== 'listo') return primeroPreparar();
     const f = estado.fuera; const hijos = [crear('h2', {}, 'Jugar desde otra casa')];
-    if (!f) return [...hijos, p('Volantis mira si tu router deja entrar a la Vita desde fuera, lo prepara y guarda la dirección de tu casa. Se pregunta solo a tu router.'), crear('div', { clase: 'fila' }, boton('Comprobar', mirar, 'oro'))];
+    if (!f) return [...hijos, p('Volantis mira si tu router deja entrar a tus dispositivos desde fuera, lo prepara y guarda la dirección de tu casa. Se pregunta solo a tu router.'), crear('div', { clase: 'fila' }, boton('Comprobar', mirar, 'oro'))];
     const caja = (color, ...t) => crear('div', { clase: 'caja' }, crear('p', {}, crear('span', { clase: `punto ${color}` }), ...t));
     if (f.clase === 'compartida') hijos.push(caja('mal', 'Tu operadora comparte una misma dirección entre varias casas (CG-NAT), así que nadie puede entrar desde fuera. Llama y pide «salir de CG-NAT» o «una IP pública». Suele ser gratis.'));
     else if (f.clase === 'doble-router') hijos.push(caja('mal', 'Hay dos routers, uno detrás de otro. Pon el de la operadora en modo puente, o abre los puertos también en él.'));
     else if (f.direccion) hijos.push(caja('bien', 'Dirección de tu casa: ', crear('code', {}, f.direccion), f.clase === 'manual' ? ' (puesta a mano)' : ''));
     else hijos.push(caja('regular', 'Tu router no dice cuál es la dirección de tu casa. Mírala en su página, en «IP pública» o «IP WAN», y escríbela abajo.'));
     if (f.clase !== 'compartida') {
-      if (!f.faltan.length) hijos.push(caja('bien', 'El router ya deja pasar a la Vita.'));
+      if (!f.faltan.length) hijos.push(caja('bien', 'El router ya deja pasar a tus dispositivos.'));
       else hijos.push(crear('div', { clase: 'caja' }, crear('p', {}, crear('span', { clase: 'punto regular' }), f.router ? 'El router aún no ha abierto la entrada. Espera un minuto y vuelve a comprobar. Si sigue igual, hazlo a mano:' : 'El router no se deja configurar solo. Hay que abrir la entrada a mano, una vez:'),
         crear('ol', {}, crear('li', {}, 'Abre la página de tu router y busca «Puertos», «NAT» o «Reenvío de puertos». También puedes activar ahí «UPnP» y volver a comprobar.'), crear('li', {}, 'Dirige estos puertos al PC ', crear('code', {}, f.ipLocal), ': TCP ', crear('code', {}, '47984, 47989, 48010'), ' y UDP ', crear('code', {}, '47998, 47999, 48000'), '.'), crear('li', {}, 'Guarda y vuelve a comprobar.'))));
     }
@@ -154,9 +159,9 @@ const primeroPreparar = () => [crear('h2', {}, 'Antes, prepara el PC'), p('Es un
 async function anadir() { const r = await hacer(() => volantis.elegirPrograma()); if (r) { nuevo = { ...r, abre: '' }; pintar(); $('#nombre-nuevo').focus(); } }
 function fichaNuevo() {
   const nombre = crear('input', { id: 'nombre-nuevo', value: nuevo.nombre, maxLength: 60, 'aria-label': 'Nombre del juego', spellcheck: false, oninput: (e) => { nuevo.nombre = e.target.value; } });
-  return crear('div', { clase: 'caja' }, crear('p', {}, 'Nombre para la Vita. Abre ', crear('code', {}, nuevo.archivo), nuevo.abre && ' con ', nuevo.abre && crear('code', {}, nuevo.abre)),
+  return crear('div', { clase: 'caja' }, crear('p', {}, 'Nombre del juego. Abre ', crear('code', {}, nuevo.archivo), nuevo.abre && ' con ', nuevo.abre && crear('code', {}, nuevo.abre)),
     crear('div', { clase: 'fila ficha' }, nombre,
-      boton('Añadir', async () => { const bien = await hacer(async () => { await volantis.ponerAMano(nuevo.nombre); nuevo = null; encontrados = null; return true; }, 'Juego añadido. Ya sale en la Vita.'); if (bien) pintar(); }, 'oro'),
+      boton('Añadir', async () => { const bien = await hacer(async () => { await volantis.ponerAMano(nuevo.nombre); nuevo = null; encontrados = null; return true; }, 'Juego añadido. Ya sale en tus dispositivos.'); if (bien) pintar(); }, 'oro'),
       nuevo.admiteArchivo && boton('Es un emulador: elegir la ISO', async () => { const r = await hacer(() => volantis.elegirArchivo()); if (r) { nuevo.abre = r.archivo; nuevo.nombre = r.nombre; pintar(); } }),
       boton('Cancelar', () => { nuevo = null; pintar(); })));
 }

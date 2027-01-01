@@ -124,7 +124,7 @@ class Sunshine {
 
   async consolas() {
     const r = await this.#api('GET', '/api/clients/list');
-    return (r.named_certs || []).map((c) => ({ nombre: c.name || 'PS Vita', id: c.uuid }));
+    return (r.named_certs || []).map((c) => ({ nombre: c.name || 'Dispositivo', id: c.uuid }));
   }
 
   quitarConsola(id) { return this.#api('POST', '/api/clients/unpair', { uuid: id }); }
