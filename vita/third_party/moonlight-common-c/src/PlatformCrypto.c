@@ -314,7 +314,22 @@ bool PltDecryptMessage(PPLT_CRYPTO_CONTEXT ctx, int algorithm, int flags,
             return false;
         }
 
-        if (flags & CIPHER_FLAG_FINISH) {
+        if ((flags & CIPHER_FLAG_FINISH) && cipherMode == MBEDTLS_MODE_CBC &&
+                inputDataLength >= 16 && outLength == (size_t)inputDataLength) {
+            // The Vita's mbedTLS hands back every block from update(), so finish() fails.
+            // Check and remove the PKCS7 padding here.
+            unsigned char pad = outputData[outLength - 1];
+            if (pad < 1 || pad > 16) {
+                return false;
+            }
+            for (int i = 1; i < pad; i++) {
+                if (outputData[outLength - 1 - i] != pad) {
+                    return false;
+                }
+            }
+            outLength -= pad;
+        }
+        else if (flags & CIPHER_FLAG_FINISH) {
             size_t finishLength;
 
             if (mbedtls_cipher_finish(&ctx->ctx, &outputData[outLength], &finishLength) != 0) {
