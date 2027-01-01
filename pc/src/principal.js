@@ -42,7 +42,7 @@ async function portada(ruta) {
 
 function crearVentana() {
   ventana = new BrowserWindow({
-    width: 1080, height: 740, minWidth: 900, minHeight: 640, show: false, title: 'Volantis', icon: recurso('icono.png'), backgroundColor: '#041a12', autoHideMenuBar: true,
+    width: 1080, height: 740, minWidth: 900, minHeight: 640, show: false, title: 'Volantis', icon: recurso('icono.png'), backgroundColor: '#0e0406', autoHideMenuBar: true,
     webPreferences: { preload: path.join(__dirname, 'puente.js'), contextIsolation: true, sandbox: true, nodeIntegration: false, spellcheck: false },
   });
   ventana.webContents.setWindowOpenHandler(() => ({ action: 'deny' }));
