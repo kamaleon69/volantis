@@ -148,6 +148,11 @@
     <PreferenceCategory android:title="@string/category_on_screen_controls_settings"
         android:key="category_onscreen_controls">
         <CheckBoxPreference
+            android:defaultValue="true"
+            android:key="boton_teclado"
+            android:summary="@string/v_boton_teclado_d"
+            android:title="@string/v_boton_teclado" />
+        <CheckBoxPreference
             android:defaultValue="false"
             android:key="checkbox_show_onscreen_controls"
             android:summary="@string/summary_checkbox_show_onscreen_controls"

@@ -100,6 +100,34 @@ public class MandoPantallaTest {
         assertEquals(Distribucion.A_MI_GUSTO, Distribucion.modo(datos));
     }
 
+    /** El botón discreto: saca el teclado, no tapa el mando y se puede quitar. */
+    @Test public void botonTeclado() throws IOException {
+        Shadows.shadowOf(RuntimeEnvironment.getApplication().getPackageManager()).setSystemFeature(android.content.pm.PackageManager.FEATURE_TOUCHSCREEN, true);
+        for (String modo : new String[]{ Distribucion.CLASICO, Distribucion.ACCION, Distribucion.RETRO }) {
+            MandoPantalla p = abrir(modo);
+            android.widget.FrameLayout capa = new android.widget.FrameLayout(p);
+            android.widget.ImageView juego = new android.widget.ImageView(p);
+            juego.setImageResource(com.limelight.R.drawable.fondo_hielo);
+            juego.setScaleType(android.widget.ImageView.ScaleType.CENTER_CROP);
+            capa.addView(juego);
+            int[] veces = { 0 };
+            BotonTeclado b = BotonTeclado.poner(capa, juego, () -> veces[0]++);
+            assertEquals(1, capa.indexOfChild(b));
+            p.setContentView(capa);
+            captura(p, "teclado-solo");
+            LienzoMando l = new LienzoMando(p);
+            l.poner(Distribucion.actual(datos));
+            capa.addView(l);
+            captura(p, "teclado-" + modo);
+            assertEquals(capa.getWidth() / 2f, b.getLeft() + b.getWidth() / 2f, 1);
+            b.performClick();
+            assertEquals(1, veces[0]);
+            datos.edit().putBoolean(BotonTeclado.AJUSTE, false).commit();
+            assertNull(BotonTeclado.poner(capa, juego, () -> {}));
+            datos.edit().remove(BotonTeclado.AJUSTE).commit();
+        }
+    }
+
     private static void pulsar(MandoPantalla p, String texto) {
         java.util.ArrayList<View> v = new java.util.ArrayList<>();
         p.getWindow().getDecorView().findViewsWithText(v, texto, View.FIND_VIEWS_WITH_TEXT);

@@ -112,6 +112,7 @@ public class Game extends Activity implements volantis.MenuPartida.Partida, Surf
     private ControllerHandler controllerHandler;
     private KeyboardTranslator keyboardTranslator;
     private VirtualController virtualController;
+    private volantis.BotonTeclado botonTeclado;
     private volantis.Touchpad touchpad;
     private final volantis.MenuPartida menuVolantis = new volantis.MenuPartida(this, this);
 
@@ -503,6 +504,8 @@ public class Game extends Activity implements volantis.MenuPartida.Partida, Surf
         // Volantis: el modo touchpad lleva sus propios gestos
         touchpad = new volantis.Touchpad(new volantis.Mando(conn, this::toggleKeyboard), getResources().getDisplayMetrics().density);
 
+        botonTeclado = volantis.BotonTeclado.poner((FrameLayout)streamView.getParent(), streamView, this::toggleKeyboard);
+
         if (prefConfig.onscreenController) {
             // create virtual onscreen controller
             virtualController = new VirtualController(controllerHandler,
@@ -692,6 +695,10 @@ public class Game extends Activity implements volantis.MenuPartida.Partida, Surf
         if (isPip) {
             isHidingOverlays = true;
 
+            if (botonTeclado != null) {
+                botonTeclado.setVisibility(View.GONE);
+            }
+
             if (virtualController != null) {
                 virtualController.hide();
             }
@@ -711,6 +718,10 @@ public class Game extends Activity implements volantis.MenuPartida.Partida, Surf
             isHidingOverlays = false;
 
             // Restore overlays to previous state when leaving PiP
+
+            if (botonTeclado != null) {
+                botonTeclado.setVisibility(View.VISIBLE);
+            }
 
             if (virtualController != null) {
                 virtualController.show();

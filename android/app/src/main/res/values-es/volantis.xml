@@ -82,6 +82,8 @@
     <string name="v_partida">Volantis</string>
     <string name="v_seguir">Seguir jugando</string>
     <string name="v_teclado">Teclado</string>
+    <string name="v_boton_teclado">Botón de teclado</string>
+    <string name="v_boton_teclado_d">Un icono tenue arriba, en el centro, mientras juegas.</string>
     <string name="v_teclado_d">También tocando con tres dedos</string>
     <string name="v_desconectar">Desconectar</string>
     <string name="v_desconectar_d">El juego sigue abierto en el PC</string>
