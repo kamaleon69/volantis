@@ -66,6 +66,7 @@ function leerElegido(ruta) {
   return { programa: ruta };
 }
 
+const tiendasDePrueba = () => (PRUEBA && process.env.VOLANTIS_TIENDAS ? JSON.parse(process.env.VOLANTIS_TIENDAS) : undefined);
 const avisar = (texto, parte) => ventana?.webContents.send('progreso', { texto, parte });
 const ordenes = {
   estado: () => volantis.estado(),
@@ -73,8 +74,9 @@ const ordenes = {
   mando: () => volantis.mandoVirtual(),
   emparejar: (pin) => volantis.emparejar(String(pin)),
   quitarConsola: (id) => volantis.sunshine.quitarConsola(String(id)),
+  ponerTodos: (valor) => volantis.ponerTodos(valor === true, tiendasDePrueba()),
   buscarJuegos: async () => {
-    const { modos, lista } = await volantis.buscarJuegos(PRUEBA && process.env.VOLANTIS_TIENDAS ? JSON.parse(process.env.VOLANTIS_TIENDAS) : undefined);
+    const { modos, lista } = await volantis.buscarJuegos(tiendasDePrueba());
     encontrados = new Map(lista.map((j) => [j.clave, j]));
     return { modos, lista: lista.map(({ clave, nombre, tienda, puesto, destacado }) => ({ clave, nombre, tienda, puesto, destacado })) };
   },
@@ -138,6 +140,9 @@ async function repasar() {
   try { if (volantis.almacen.leer('fuera') && await volantis.sunshine.situacion() === 'listo') await volantis.mirarFuera(); } catch { /* se vuelve a intentar luego */ }
 }
 
+// Con «Todos los juegos», lo recién instalado llega solo a la Vita.
+async function repasarJuegos() { try { await volantis.repasarJuegos(tiendasDePrueba()); } catch { /* se vuelve a intentar luego */ } }
+
 if (!app.requestSingleInstanceLock()) app.quit();
 else {
   app.on('second-instance', enseñar);
@@ -153,6 +158,7 @@ else {
     }
     setTimeout(buscarVersion, 3000); setInterval(buscarVersion, 6 * 60 * 60 * 1000);
     setTimeout(repasar, 60 * 1000); setInterval(repasar, 15 * 60 * 1000);
+    setTimeout(repasarJuegos, 15 * 1000); setInterval(repasarJuegos, 5 * 60 * 1000);
   });
   app.on('before-quit', () => { saliendo = true; });
   app.on('window-all-closed', () => app.quit());

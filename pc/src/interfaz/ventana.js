@@ -80,8 +80,14 @@ const vistas = {
   },
   juegos() {
     if (estado.sunshine !== 'listo') return primeroPreparar();
-    const hijos = [crear('h2', {}, 'Juegos para la Vita'), p('Marca los que quieras ver en la Vita. Siguen en tu PC: aquí solo se añade un acceso.')];
+    const hijos = [crear('h2', {}, 'Juegos para la Vita'), p('Siguen en tu PC: en la Vita solo se añade un acceso para abrirlos.')];
     if (!encontrados) { hijos.push(p('Buscando tus juegos...', 'suave')); buscar(); return hijos; }
+    const cual = (todos, titulo, texto) => crear('label', { clase: `caja ${estado.todos === todos ? 'destacado' : ''}` },
+      crear('input', { type: 'radio', name: 'cuales', checked: estado.todos === todos, onchange: async () => { await hacer(() => volantis.ponerTodos(todos), todos ? 'Todos tus juegos están en la Vita' : 'Ahora eliges tú'); encontrados = null; pintar(); } }),
+      crear('span', {}, titulo, crear('small', {}, texto)));
+    hijos.push(crear('div', { clase: 'juegos modos' },
+      cual(true, 'Todos los juegos', 'Los que tienes y los que instales más adelante'),
+      cual(false, 'Elegir yo', 'Solo los que marques abajo')));
     const marcas = new Map(); const marcasModo = new Map();
     const explicacion = { steam: 'Tu biblioteca entera, con la pantalla de la Steam Deck', escritorio: 'Modo remoto: abre cualquier programa' };
     hijos.push(crear('div', { clase: 'juegos modos' }, modos.map((m) => {
@@ -90,7 +96,7 @@ const vistas = {
     })));
     if (!encontrados.length) hijos.push(p('No he encontrado juegos de Steam, Epic o GOG en este PC. Puedes añadir los tuyos abajo.', 'suave'));
     hijos.push(crear('div', { clase: 'juegos' }, encontrados.map((j) => {
-      const c = crear('input', { type: 'checkbox', checked: j.puesto || j.destacado }); marcas.set(j, c);
+      const c = crear('input', { type: 'checkbox', checked: j.puesto || j.destacado, disabled: estado.todos && !j.clave.startsWith('otro-') }); marcas.set(j, c);
       return crear('label', { clase: `caja ${j.destacado ? 'destacado' : ''}` }, c, crear('span', {}, j.nombre, crear('small', {}, j.tienda + (j.puesto && !j.clave.startsWith('otro-') ? ' · ya está en la Vita' : ''))));
     })));
     hijos.push(crear('div', { clase: 'fila' },

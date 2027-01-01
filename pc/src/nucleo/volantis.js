@@ -18,7 +18,7 @@ class Volantis {
 
   async estado() {
     const w = this.windows;
-    const e = { windows: w.enWindows, instalado: !w.enWindows || !!w.carpetaSunshine(), sunshine: await this.sunshine.situacion(), consolas: [], juegos: [], fuera: this.almacen.leer('fuera') || null, direccionManual: this.almacen.leer('direccionManual') || '', despertar: !!this.almacen.leer('despertar') };
+    const e = { windows: w.enWindows, instalado: !w.enWindows || !!w.carpetaSunshine(), sunshine: await this.sunshine.situacion(), consolas: [], juegos: [], fuera: this.almacen.leer('fuera') || null, direccionManual: this.almacen.leer('direccionManual') || '', despertar: !!this.almacen.leer('despertar'), todos: !!this.almacen.leer('todos') };
     const i = await red.interfazPrincipal(); e.red = i && { ip: i.ip, mac: i.mac, wifi: i.wifi };
     if (e.sunshine === 'listo') {
       const [consolas, lista, servidor, mando] = await Promise.all([this.sunshine.consolas(), this.sunshine.juegos(), this.sunshine.servidor().catch(() => null), this.sunshine.mando()]);
@@ -114,6 +114,34 @@ class Volantis {
       const png = j.portada ? await this.portada(j.portada).catch(() => null) : null;
       await this.sunshine.ponerJuego(juegos.paraSunshine(j, png ? await this.sunshine.subirPortada(j.clave, png).catch(() => '') : ''));
     }
+  }
+
+  // «Todos los juegos»: pone los que haya y, en cada repaso, los que se instalen después.
+  // Solo retira los que puso este modo y ya no están en el PC; lo elegido a mano no se toca.
+  async ponerTodos(valor, origen) {
+    this.almacen.guardar('todos', valor === true);
+    if (valor !== true) { this.almacen.guardar('automaticos', []); return { puestos: 0, quitados: 0 }; }
+    return this.repasarJuegos(origen);
+  }
+
+  repasarJuegos(origen) {
+    this.repaso ||= this.#repasarJuegos(origen).finally(() => { this.repaso = null; });
+    return this.repaso;
+  }
+
+  async #repasarJuegos(origen) {
+    const nada = { puestos: 0, quitados: 0 };
+    if (!this.almacen.leer('todos') || await this.sunshine.situacion() !== 'listo') return nada;
+    if ((await this.sunshine.servidor()).ocupado) return nada; // en mitad de una partida no se toca la lista
+    const { lista } = await this.buscarJuegos(origen);
+    const enElPc = new Set(lista.filter((j) => !j.clave.startsWith('otro-')).map((j) => j.nombre));
+    const nuevos = lista.filter((j) => !j.puesto);
+    const antes = this.almacen.leer('automaticos') || [];
+    const sobran = antes.filter((n) => !enElPc.has(n));
+    this.almacen.guardar('automaticos', [...new Set([...antes.filter((n) => enElPc.has(n)), ...nuevos.map((j) => j.nombre)])]);
+    await this.ponerJuegos(nuevos);
+    for (const n of sobran) await this.sunshine.quitarJuego(n);
+    return { puestos: nuevos.length, quitados: sobran.length };
   }
 
   // Averigua si se puede entrar desde fuera preguntando al router de casa.

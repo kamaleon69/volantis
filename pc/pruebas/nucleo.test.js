@@ -34,6 +34,21 @@ test('juegos de Steam, Epic y GOG', async () => {
   assert.equal(juegos.paraSunshine(l[3])['working-dir'], 'C:\\g');
   assert.deepEqual(await juegos.buscar({ steam: '/no/existe', epic: '/no/existe' }), []);
 });
+test('todos los juegos: pone los nuevos y retira solo los suyos', async () => {
+  const { Volantis } = require('../src/nucleo/volantis');
+  const datos = {}; const v = new Volantis({ almacen: { leer: (k) => datos[k], guardar: (k, x) => { datos[k] = x; } }, windows: {} });
+  let apps = [{ name: 'Escritorio del PC' }, { name: 'Mi ISO' }]; let ocupado = false;
+  v.sunshine = { situacion: async () => 'listo', servidor: async () => ({ ocupado }), juegos: async () => apps, ponerJuego: async (j) => { apps = [...apps.filter((a) => a.name !== j.name), j]; }, quitarJuego: async (n) => { apps = apps.filter((a) => a.name !== n); } };
+  const gog = (...n) => ({ steam: '', epic: '/no/existe', gog: n.map((x) => ({ gameID: x, gameName: x, exe: `C:\\${x}.exe` })) });
+  const nombres = () => apps.map((a) => a.name).sort();
+  assert.deepEqual(await v.repasarJuegos(gog('A')), { puestos: 0, quitados: 0 }); // apagado no hace nada
+  assert.deepEqual(await v.ponerTodos(true, gog('A')), { puestos: 1, quitados: 0 });
+  ocupado = true; await v.repasarJuegos(gog('A', 'B')); assert.ok(!nombres().includes('B')); ocupado = false;
+  await v.repasarJuegos(gog('A', 'B')); assert.deepEqual(nombres(), ['A', 'B', 'Escritorio del PC', 'Mi ISO']);
+  assert.deepEqual(await v.repasarJuegos(gog('A', 'B')), { puestos: 0, quitados: 0 });
+  await v.repasarJuegos(gog('B')); assert.deepEqual(nombres(), ['B', 'Escritorio del PC', 'Mi ISO']);
+  await v.ponerTodos(false); await v.repasarJuegos(gog('C')); assert.deepEqual(nombres(), ['B', 'Escritorio del PC', 'Mi ISO']);
+});
 test('juegos añadidos a mano', () => {
   const d = (x) => juegos.paraSunshine(juegos.deArchivo({ nombre: 'Mi juego', ...x }));
   assert.equal(d({ programa: 'D:\\J\\a b.exe' }).cmd, '"D:\\J\\a b.exe"'); assert.equal(d({ programa: 'D:\\J\\a.exe' })['working-dir'], 'D:\\J');

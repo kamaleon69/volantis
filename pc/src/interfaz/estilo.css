@@ -36,7 +36,7 @@ main:focus-visible { outline: 1px solid #f1cd7a2e; outline-offset: -9px; }
 .pin { display: flex; gap: 10px; }
 .pin input { width: 62px; height: 76px; text-align: center; font: 600 38px Gelasio, serif; }
 input { color: var(--crema); background: #02100b; border: 1px solid #f1cd7a70; border-radius: 12px; padding: 10px 14px; font: inherit; }
-input[type=checkbox] { width: 20px; height: 20px; accent-color: var(--oro); }
+input[type=checkbox], input[type=radio] { width: 20px; height: 20px; accent-color: var(--oro); }
 .juegos { display: grid; grid-template-columns: repeat(auto-fill, minmax(270px, 1fr)); gap: 10px; }
 .juegos .caja + .caja { margin-top: 0; }
 .juegos label { display: flex; gap: 12px; align-items: center; margin: 0; cursor: pointer; }
