@@ -1,4 +1,4 @@
-# Volantis para PS Vita 1.1.0
+# Volantis para PS Vita 1.2.0
 
 Juega en la PS Vita a los juegos de tu propio PC, con conexión directa entre los dos.
 Derivado de Moonlight Vita 1.0.0 (GPL-3.0); ver `CREDITOS.txt`.
@@ -16,7 +16,8 @@ El resultado queda en `cmake-build-psv-linux-gxm/moonlight.vpk`. Pruebas: `pytho
 - Interfaz, nombre, iconos y textos propios; datos en `ux0:data/volantis`.
 - Encuentra el PC en casa o fuera por sí sola y comprueba que es el mismo PC.
 - La clave del PC queda fijada al conectar; fuera de casa el vídeo, el sonido y los mandos van cifrados.
-- Mandos «Acción»: L y R son los gatillos y el panel trasero hace L1, R1, L3 y R3.
+- Menú de Mandos: Clásico, Acción, «A mi gusto» botón a botón, táctil y giroscopio, y prueba de botones.
+- Control del PC: el táctil como un touchpad de varios dedos, ratón con los sticks y teclado. SELECT + START abre el menú.
 - El menú de la partida abre el menú de Steam y su menú rápido, como los botones de una Steam Deck.
 - Retraso y FPS en pantalla; si la conexión se corta, reintenta y vuelve al inicio.
 - La búsqueda del PC se repite hasta encontrarlo.

@@ -11,14 +11,16 @@ Descarga los dos archivos de la [última versión](https://github.com/kamaleon69
 1. **Volantis-PC**: ábrelo en Windows 10 u 11 y pulsa «Preparar mi PC». Instala [Sunshine](https://github.com/LizardByte/Sunshine) y lo configura.
 2. **Volantis-Vita**: instala el VPK con VitaShell, pulsa «Añadir PC» y escribe en el PC el código que salga.
 
-Después, las dos apps avisan cuando hay una versión nueva y se actualizan con un botón.
+Después, las dos apps se actualizan solas cuando hay una versión nueva.
 
 ## Qué hace
 
 - Modo Steam: tu biblioteca con la pantalla de la Steam Deck, y sus menús desde la Vita.
 - Juegos de Steam, Epic y GOG, el escritorio del PC y cualquier otro programa o emulador.
 - Juega en casa o fuera: encuentra el PC solo. Fuera de casa todo va cifrado.
-- L y R como gatillos y panel trasero para L1, R1, L3 y R3.
+- Mandos a tu gusto: modos Clásico y Acción, o elige qué hace cada botón.
+- Controla el PC desde la Vita: el táctil funciona como el touchpad de un portátil, con varios dedos.
+- Ponle apodo a tu PC y a tu Vita.
 
 ## Código
 

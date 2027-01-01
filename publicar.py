@@ -15,11 +15,15 @@ if not re.fullmatch(r"\d+\.\d+\.\d+", version):
     sys.exit("La versión debe ser como 1.2.0")
 out = pathlib.Path(folder)
 out.mkdir(parents=True, exist_ok=True)
+# Las líneas de la app de Android las pone su propia publicación: se conservan.
+index = out / "volantis.txt"
+android = [line for line in index.read_text(encoding="utf-8").splitlines() if line.startswith("android.")] if index.exists() else []
 lines = [f"version={version}"]
 for kind, source, name in (("vita", vpk, f"Volantis-Vita-{version}.vpk"), ("pc", exe, f"Volantis-PC-{version}.exe")):
     shutil.copyfile(source, out / name)
     data = (out / name).read_bytes()
     lines += [f"{kind}.file={name}", f"{kind}.size={len(data)}", f"{kind}.sha256={hashlib.sha256(data).hexdigest()}"]
 lines += [f"notes.es={' '.join(spanish.split())}", f"notes.en={' '.join(english.split())}"]
-(out / "volantis.txt").write_text("\n".join(lines) + "\n", encoding="utf-8")
+lines += android
+index.write_text("\n".join(lines) + "\n", encoding="utf-8")
 print("\n".join(lines))

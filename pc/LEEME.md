@@ -1,4 +1,4 @@
-# Volantis para PC 1.1.0
+# Volantis para PC 1.2.0
 
 Instala y configura Sunshine para jugar desde Volantis en la PS Vita. Electron, GPL-3.0.
 
