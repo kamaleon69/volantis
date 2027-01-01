@@ -1,0 +1,18 @@
+<resources>
+
+    <!--
+        Base application theme for API 21+. This theme completely replaces
+        AppBaseTheme from BOTH res/values/styles.xml and
+        res/values-v21/styles.xml on API 21+ devices.
+    -->
+    <style name="AppBaseTheme" parent="android:Theme.Material">
+        <item name="android:colorAccent">@color/v_brasa</item>
+        <item name="android:colorPrimary">@color/v_noche</item>
+        <item name="android:colorBackground">@color/v_noche_alta</item>
+        <item name="android:colorBackgroundFloating">@color/v_noche_alta</item>
+        <item name="android:textColorPrimary">@color/v_crema</item>
+        <item name="android:statusBarColor">@color/v_noche</item>
+        <item name="android:navigationBarColor">@color/v_noche</item>
+    </style>
+
+</resources>
