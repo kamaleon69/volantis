@@ -1,0 +1,4 @@
+node_modules/
+dist/
+cmake-build*/
+__pycache__/

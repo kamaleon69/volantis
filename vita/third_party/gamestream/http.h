@@ -1,0 +1,39 @@
+/*
+ * This file is part of Moonlight Embedded.
+ *
+ * Copyright (C) 2015 Iwan Timmer
+ *
+ * Moonlight is free software; you can redistribute it and/or modify
+ * it under the terms of the GNU General Public License as published by
+ * the Free Software Foundation; either version 3 of the License, or
+ * (at your option) any later version.
+ *
+ * Moonlight is distributed in the hope that it will be useful,
+ * but WITHOUT ANY WARRANTY; without even the implied warranty of
+ * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+ * GNU General Public License for more details.
+ *
+ * You should have received a copy of the GNU General Public License
+ * along with Moonlight; if not, see <http://www.gnu.org/licenses/>.
+ */
+
+#pragma once
+
+#include "Data.hpp"
+#include <string>
+
+enum HTTPRequestTimeout : long {
+    HTTPRequestTimeoutLow = 1,
+    HTTPRequestTimeoutMedium = 5,
+    HTTPRequestTimeoutLong = 120
+};
+
+#define SERVER_PIN_FILE_NAME "server.pin"
+
+int http_init(const std::string& key_directory);
+
+// Public key the paired PC must present. Empty until the PIN exchange proves who it is.
+void http_set_server_pin(const std::string& pin);
+bool http_save_server_pin(const std::string& key_directory, const std::string& pin);
+std::string http_read_server_pin(const std::string& key_directory);
+int http_request(const std::string& url, Data* data, HTTPRequestTimeout timeout);

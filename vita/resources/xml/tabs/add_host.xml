@@ -1,0 +1,18 @@
+<brls:Box width="auto" height="auto">
+    <brls:ScrollingFrame width="auto" height="auto" axis="column" alignItems="stretch" grow="1.0">
+        <brls:Box axis="column" paddingTop="24" paddingBottom="28" paddingLeft="90" paddingRight="90">
+            <brls:Header title="@i18n/volantis/add_page/found" marginBottom="10" />
+            <brls:Box id="hosts_list" axis="column" marginBottom="14">
+                <brls:Box id="spinner_row" axis="row" alignItems="center" margin="8 0 8 0">
+                    <brls:ProgressSpinner id="spinner" width="32" height="32" marginRight="14" />
+                    <brls:Label id="search_label" text="@i18n/volantis/add_page/searching" fontSize="20" textColor="#A9C8B7" />
+                </brls:Box>
+            </brls:Box>
+            <brls:Header title="@i18n/volantis/add_page/by_hand" marginBottom="10" />
+            <brls:InputCell id="ip_field" title="@i18n/volantis/add_page/address" />
+            <brls:InputNumericCell id="port_field" title="@i18n/moonlight/settings/add_host_port" />
+            <brls:InputCell id="name_field" title="@i18n/volantis/add_page/name" marginBottom="18" />
+            <brls:Button id="add_button" style="primary" text="@i18n/volantis/add_page/connect" />
+        </brls:Box>
+    </brls:ScrollingFrame>
+</brls:Box>

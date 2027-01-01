@@ -1,0 +1,500 @@
+{
+    "title": "Volantis",
+    "tabs": {
+        "settings": "Configuración",
+        "about": "Acerca de",
+        "add_host": "Añadir PC",
+        "hosts": "PCs guardados"
+    },
+    "capunlocker_notify": "¡CapUnlocker detectado! Se habilitarán los 4 núcleos y RAM extendida.",
+    "welcome": "¡Bienvenido a Volantis!",
+    "components": {
+        "buttons_header": "Botones",
+        "button_primary": "Botón primario",
+        "button_highlight": "*  Botón destacado",
+        "button_wrapping": "Botón por defecto con texto largo",
+        "button_bordered": "Botón con borde",
+        "button_borderless": "Botón sin borde",
+        "slider_header": "Deslizador",
+        "labels_header": "Etiquetas",
+        "regular_label": "Esto es una etiqueta. Por defecto, se ajustan automáticamente y expanden su altura si hay espacio vertical. Si no, se truncarán, como algunas pestañas de la barra lateral.\nEsto es una etiqueta. Por defecto, se ajustan automáticamente y expanden su altura si hay espacio vertical. Si no, se truncarán, como algunas pestañas de la barra lateral.",
+        "label_left": "Esta etiqueta está alineada a la izquierda",
+        "label_center": "Esta etiqueta está centrada",
+        "label_right": "Esta etiqueta está alineada a la derecha",
+        "images_header_title": "Imágenes",
+        "images_header_subtitle": "Enfócalas para ver el método de escalado",
+        "images_downscaled": "Reducida",
+        "images_original": "Original",
+        "images_upscaled": "Aumentada",
+        "images_stretched": "Estirada",
+        "images_cropped": "Recortada"
+    },
+    "about": {
+        "title": "Volantis",
+        "description": "Cliente open source de NVIDIA GameStream para PlayStation Vita. Permite hacer streaming de juegos desde tu PC con Sunshine o GeForce Experience.",
+        "author": "Autor: AorsiniYT",
+        "original_creators": "Port original de Vita: xyzz, d3m3vilurr, cgutman",
+        "moonlight_repo": "Moonlight original: github.com/moonlight-stream",
+        "github": "Código fuente: github.com/xyzz/vita-moonlight",
+        "licence": "Licencia: GPLv3",
+        "logo_credit": "Logo y UI adaptados para Vita. Basado en Borealis."
+    },
+    "settings": {
+        "add_host": "Añadir PC",
+        "add_host_desc": "Añade un nuevo PC para hacer streaming",
+        "add_host_title": "Añadir PC",
+        "add_host_manual": "Nombre del PC",
+        "add_host_auto": "Buscar PC automáticamente",
+        "add_host_manual_msg": "Función para añadir PC manualmente (pendiente)",
+        "add_host_auto_msg": "Función para buscar PC automáticamente (pendiente)",
+        "add_host_ip_placeholder": "Ej: 192.168.1.100",
+        "add_host_ip_hint": "La dirección que muestra Volantis en el PC",
+        "add_host_port": "Puerto",
+        "add_host_port_hint": "Puerto HTTP (predeterminado: 47989)",
+        "add_host_name_placeholder": "Nombre del PC",
+        "add_host_missing_fields": "Escribe la dirección del PC",
+        "add_host_invalid_address": "Esa dirección no es válida",
+        "add_host_invalid_port": "Introduce un puerto entre 1 y 65535",
+        "add_host_added": "PC añadido",
+        "add_host_not_implemented": "(Aún no implementado)",
+        "ip": "IP",
+        "dns": "DNS",
+        "notify": "Mostrar notificación",
+        "language": "Idioma",
+        "add_host_connection_type": "Tipo de conexión",
+        "add_host_lan": "LAN (local)",
+        "add_host_online": "En línea (externo)",
+        "hosts_list_title": "PCs guardados",
+        "hosts_list_empty": "No hay PCs guardados",
+        "rear_touch_detail": "Configura el panel trasero y sus acciones",
+        "front_touch_detail": "Zonas y acciones",
+        "add_host_connect_question_dialog": "¿Conectar con $(name) en $(ip)?",
+        "add_host_connect": "Conectar",
+        "add_host_cancel": "Cancelar"
+    },
+    "settings_tab": {
+        "header": "Imagen",
+        "controls_header": "Controles",
+        "system_header": "Sistema",
+        "frontend_title": "Interfaz",
+        "render_mode": {
+            "title": "Modo de renderizado",
+            "legacy_option": "SceVideodec",
+            "modern_option": "FFmpeg-vita",
+            "legacy_name": "Legacy",
+            "modern_name": "Moderno",
+            "unknown_name": "Desconocido",
+            "notify": "Modo de renderizado: {0}"
+        },
+        "pixel_format": {
+            "title": "Formato de píxel",
+            "rgba": "RGBA directo",
+            "yuv": "YUV420 (CSC hardware)",
+            "notify": "Formato de píxel: {0}"
+        },
+        "stream_resolution": {
+            "title": "Resolución de transmisión",
+            "options": {
+                "0": "848x480 (Bajo consumo)",
+                "1": "960x540",
+                "2": "960x544 (Nativa)",
+                "3": "1024x576",
+                "4": "1152x648",
+                "5": "1280x540",
+                "6": "1280x720",
+                "7": "1366x768",
+                "8": "1600x900",
+                "9": "1920x1080"
+            },
+            "saved": "Resolución de transmisión guardada"
+        },
+        "resolution": {
+            "title": "Resolución del monitor del PC",
+            "description": "Controla la resolución del monitor del PC. La resolución de transmisión se configura por separado.",
+            "options": {
+                "0": "Auto (actual del PC)",
+                "1": "960x544",
+                "2": "1024x576",
+                "3": "1152x648",
+                "4": "1280x540",
+                "5": "1280x720",
+                "6": "1366x768",
+                "7": "1600x900",
+                "8": "1920x1080"
+            },
+            "saved": "Resolución del monitor del PC guardada"
+        },
+        "fps": {
+            "title": "FPS",
+            "options": {
+                "0": "24 FPS (Cine)",
+                "1": "30 FPS (Estándar)",
+                "2": "40 FPS",
+                "3": "50 FPS (PAL)",
+                "4": "60 FPS (NTSC)"
+            },
+            "saved": "FPS guardado"
+        },
+        "bitrate": {
+            "title": "Bitrate (Kbps)",
+            "options": {
+                "0": "Auto (Recomendado)",
+                "1": "2000 Kbps (Bajo)",
+                "2": "5000 Kbps (Estándar)",
+                "3": "8000 Kbps (HD)",
+                "4": "10000 Kbps (HD+)",
+                "5": "15000 Kbps (Full HD)",
+                "6": "20000 Kbps (Full HD+)",
+                "7": "30000 Kbps (Ultra HD)",
+                "8": "50000 Kbps (Máximo)"
+            },
+            "saved": "Bitrate guardado"
+        },
+        "sops_title": "Optimización de stream",
+        "network_opt_title": "Optimizaciones de red",
+        "network_opt_enabled": "Optimizaciones de red activadas",
+        "network_opt_disabled": "Optimizaciones de red desactivadas",
+        "local_audio_title": "Audio local",
+        "fullscreen_title": "Pantalla completa",
+        "frame_pacer_title": "Repartir fotogramas de forma regular",
+        "settings_background_opacity": "Opacidad del fondo de ajustes",
+        "keep_awake_while_streaming": "Mantener la Vita activa durante la transmisión",
+        "center_region_title": "Solo región central",
+        "show_fps_title": "Mostrar retraso y FPS",
+        "save_debug_log_title": "Guardar log de depuración",
+        "swap_interval": {
+            "title": "Modo de presentación",
+            "options": {
+                "0": "Inmediato (menor latencia)",
+                "1": "VBlank (más fluido)",
+                "2": "Siguiente fotograma (sin cortes)"
+            },
+            "saved": "Modo de presentación guardado"
+        },
+        "motion_controls_title": "Giroscopio",
+        "double_tap_sprint_title": "Doble tap para correr",
+        "touchscreen_mode": {
+            "title": "Modo de pantalla táctil",
+            "options": {
+                "0": "Desactivado",
+                "1": "Trackpad relativo",
+                "2": "Touchpad DS4 (solo PS4)",
+                "3": "Mouse absoluto",
+                "4": "Tableta multitouch"
+            },
+            "saved": "Modo de pantalla táctil guardado",
+            "changed": "Modo de pantalla táctil cambiado a:",
+            "ds4_requires_playstation": "El panel táctil DS4 requiere el tipo de control PlayStation",
+            "change_failed": "No se pudo cambiar el modo táctil"
+        },
+        "gamepad_type": {
+            "title": "Tipo de control",
+            "options": {
+                "xbox": "Xbox 360",
+                "ps4": "PlayStation 4"
+            },
+            "notify_prefix": "Tipo de control cambiado a: "
+        },
+        "capture_ps_button": "Usar el botón PS como Guide",
+        "swap_shoulder_buttons": {
+            "title": "L y R disparan y apuntan (mandos Acción)",
+            "notify_enabled": "Intercambio de botones de hombro activado",
+            "notify_disabled": "Intercambio de botones de hombro desactivado"
+        },
+        "mouse_accel": {
+            "title": "Aceleración del mouse"
+        },
+        "keyboard_layout": {
+            "title": "Distribución del teclado",
+            "saved": "Distribución de teclado guardada"
+        },
+        "language_changed": "Idioma guardado. Reinicia Volantis para aplicarlo.",
+        "language_restarting": "Reiniciando Volantis...",
+        "language_save_failed": "No se pudo guardar el idioma",
+        "language_restart_failed": "No se pudo reiniciar. Reinicia Volantis manualmente.",
+        "moonmic_header": "Moonmic",
+        "moonmic_requirement": "Requiere Moonmic en ejecución en el PC",
+        "microphone_enabled_title": "Activar micrófono",
+        "microphone_description": "Envía el audio del micrófono al host y reintenta la conexión cada 10 s",
+        "microphone_enabled": "[OK] El micrófono se iniciará con la transmisión",
+        "microphone_disabled": "[X] Micrófono desactivado",
+        "microphone_configure_title": "Configurar micrófono",
+        "microphone_configure_detail": "Ajusta la ganancia, el códec y las pruebas"
+    },
+    "microphone": {
+        "title": "Configuración del micrófono",
+        "subtitle": "Requiere MoonMic: https://github.com/AorsiniYT/libmoonmic",
+        "gain_header": "Ajustes de ganancia",
+        "gain_description": "Amplificar la entrada del micrófono (1x-50x). Los valores superiores aumentan el volumen.",
+        "gain_label": "Ganancia: {0}x",
+        "format_header": "Formato de audio",
+        "opus_toggle": "Usar compresión Opus",
+        "opus_description": "Reduce el ancho de banda mediante compresión",
+        "test_header": "Pruebas",
+        "test_description": "Habla en el micrófono. Deberías escuchar tu voz a través de los altavoces de Vita.",
+        "test_toggle": "Probar micrófono (local)",
+        "test_remote_toggle": "Probar micrófono (remoto)",
+        "notify_local_started": "Prueba local iniciada",
+        "notify_local_failed": "No se pudo iniciar la prueba local",
+        "notify_local_stopped": "Prueba local detenida",
+        "notify_remote_started": "Prueba remota iniciada",
+        "notify_remote_connecting": "Conectando con el PC...",
+        "notify_remote_stopped": "Prueba remota detenida",
+        "notify_opus_enabled": "Compresión de Opus activada",
+        "notify_opus_disabled": "PCM sin comprimir activado",
+        "host_selector_title": "Seleccionar host para la prueba remota",
+        "no_hosts": "No hay hosts emparejados disponibles",
+        "notify_no_host": "No hay un host seleccionado. Empareja uno primero",
+        "port_header": "Configuración de puertos",
+        "port_title": "Puerto de micrófono",
+        "port_hint": "Puerto UDP (predeterminado: 48100)"
+    },
+    "keyboard": {
+        "title": "Configurar teclado",
+        "configure_title": "Configurar teclado",
+        "configure_detail": "Distribución, temas y personalización",
+        "header_mode": "Modo de teclado",
+        "header_layout": "Distribución del teclado",
+        "header_modern": "Opciones modernas",
+        "header_theme": "Apariencia (próximamente)",
+        "mode_title": "Tipo de teclado",
+        "mode_legacy": "Legado (IME del sistema)",
+        "mode_modern": "Moderno (Superposición personalizada)",
+        "mode_saved": "Modo de teclado guardado",
+        "legacy_dialog_title": "Mostrar cuadro de texto del sistema",
+        "legacy_dialog_prompt": "Escribe el texto",
+        "numbers_row_title": "Mostrar fila numérica",
+        "arrows_title": "Mostrar teclas de flecha",
+        "fullscreen_title": "Teclado a pantalla completa",
+        "text_preview_title": "Mostrar vista previa de escritura",
+        "mouse_passthrough_title": "Usar la zona de video como trackpad",
+        "theme_preview_title": "Tema actual",
+        "theme_editor_title": "Editor de temas",
+        "theme_info": "Los temas personalizados estarán disponibles en una actualización futura. Podrás crear y compartir tus propios diseños.",
+        "input_mode_title": "Modo de entrada de teclado (UTF-8)",
+        "input_mode_utf8": "Entrada UTF-8 activada",
+        "input_mode_vk": "Entrada VK activada (por defecto)",
+        "theme_default": "Predeterminado",
+        "theme_selection_future": "La selección de temas estará disponible próximamente",
+        "theme_not_available": "No disponible",
+        "theme_editor_future": "El editor de temas estará disponible próximamente"
+    },
+    "shortcuts": {
+        "title": "Configuración de atajos",
+        "configure_title": "Configurar atajos",
+        "configure_detail": "Personalizar las combinaciones de pausa y teclado",
+        "pause_combo_title": "Atajo de pausa",
+        "keyboard_combo_title": "Atajo de teclado",
+        "custom_shortcut_title": "Atajo",
+        "button_slot_1": "Botón 1",
+        "button_slot_2": "Botón 2",
+        "button_slot_3": "Botón 3",
+        "add_shortcut_title": "Añadir atajo",
+        "add_shortcut_detail": "Crear una nueva combinación personalizada",
+        "editor_action_title": "Acción",
+        "editor_name_title": "Nombre",
+        "editor_name_hint": "Nombre opcional para este atajo",
+        "action_pause": "Pausa",
+        "action_keyboard": "Teclado",
+        "action_front_touch": "Alternar zonas táctiles frontales",
+        "disabled_combo": "Desactivado",
+        "clear_combo_title": "Borrar combinación",
+        "clear_combo_detail": "Establece los botones 1, 2 y 3 en Ninguno",
+        "delete_shortcut_title": "Eliminar atajo",
+        "delete_shortcut_detail": "Quitar este atajo personalizado",
+        "save_shortcut_title": "Guardar cambios",
+        "save_shortcut_detail": "Aplica la configuración de este atajo",
+        "reset_defaults_title": "Restaurar valores predeterminados",
+        "reset_defaults_detail": "Pausa: START + L1 + R1 | Teclado: START + LEFT",
+        "notify_saved": "Atajo guardado",
+        "notify_invalid_combo": "Selecciona al menos un botón",
+        "notify_defaults_restored": "Atajos predeterminados restaurados",
+        "notify_deleted": "Atajo eliminado",
+        "notify_cleared": "Combinación borrada"
+    },
+    "rear_touch": {
+        "title": "Touch trasero",
+        "toggle": "Touch trasero",
+        "calibrate": "Calibrar touch trasero",
+        "calibration_zone_title": "Zona activa",
+        "calibration_zone_detail": "Ajusta los márgenes con la calibración",
+        "actions_header": "Acciones por esquina",
+        "swap_warning": "Intercambio R1/L1 <-> R2/L2 activo. NO/NE -> L1/R1, SO/SE -> L3/R3. Las acciones personalizadas de esquina están deshabilitadas.",
+        "action_nw": "Acción esquina NW",
+        "action_ne": "Acción esquina NE",
+        "action_sw": "Acción esquina SW",
+        "action_se": "Acción esquina SE",
+        "notify_enabled": "Touch trasero activado",
+        "notify_disabled": "Touch trasero desactivado",
+        "notify_action_saved": "Acción del touch trasero guardada",
+        "notify_calibration_saved": "Calibración del touch trasero guardada",
+        "detail_top": "Sup",
+        "detail_bottom": "Inf",
+        "detail_left": "Izq",
+        "detail_right": "Der",
+        "calibration": {
+            "title": "Calibrar Touch Trasero",
+            "overlay_title": "Ajuste Touch Trasero",
+            "status_enabled": "Estado: Activado",
+            "status_disabled": "Estado: Desactivado",
+            "selected_edge": "Lado seleccionado: ",
+            "current_action": "Acción actual: ",
+            "margins": "Márgenes (px)",
+            "margins_format": "{0} - {1}: {2} | {3}: {4} | {5}: {6} | {7}: {8}",
+            "assignments_prefix": "Asignaciones",
+            "assignments_top_format": "{0} - {1}: {2} | {3}: {4}",
+            "assignments_bottom_format": "{0}: {1} | {2}: {3}",
+            "instructions": "▲/▼ cambia lado • ◀/▶ ajusta margen • L/R cambia acción • △ activa/desactiva • □ restablece",
+            "zone_labels": {
+                "nw": "NO",
+                "ne": "NE",
+                "sw": "SO",
+                "se": "SE"
+            },
+            "edge_labels": [
+                "Superior",
+                "Derecha",
+                "Inferior",
+                "Izquierda"
+            ],
+            "actions": {
+                "save": "Guardar",
+                "cancel": "Cancelar",
+                "next_edge": "Lado siguiente",
+                "prev_edge": "Lado anterior",
+                "increase_margin": "Aumentar margen",
+                "decrease_margin": "Reducir margen",
+                "next_action": "Acción siguiente",
+                "prev_action": "Acción anterior",
+                "toggle_enabled": "Activar/Desactivar",
+                "reset": "Restablecer"
+            }
+        }
+    },
+    "front_touch": {
+        "title": "Zonas táctiles frontales",
+        "toggle": "Zonas táctiles frontales",
+        "offset": "Desplazamiento de zona",
+        "offset_detail": "Distancia desde el borde de la pantalla",
+        "size": "Tamaño de zona",
+        "size_detail": "Ancho/alto de la zona cuadrada",
+        "preview": "Vista previa de zonas",
+        "preview_detail": "Visualiza y prueba las zonas de esquina",
+        "zones_description": "Toca las esquinas de la pantalla para activar acciones durante el streaming",
+        "actions_header": "Acciones por esquina",
+        "action_nw": "Acción esquina NO",
+        "action_ne": "Acción esquina NE",
+        "action_sw": "Acción esquina SO",
+        "action_se": "Acción esquina SE",
+        "notify_enabled": "Zonas táctiles frontales activadas",
+        "notify_disabled": "Zonas táctiles frontales desactivadas",
+        "notify_action_saved": "Acción de zona frontal guardada"
+    },
+    "hints": {
+        "cancel": "Cancelar"
+    },
+    "host_dialog/connecting": "Generando certificados...",
+    "main": {
+        "cancel": "Cancelar"
+    },
+    "trackpad": {
+        "header": "Configuración del Trackpad",
+        "pointer_speed": {
+            "title": "Velocidad del puntero",
+            "detail": "Ajusta el multiplicador de velocidad del cursor al deslizar"
+        },
+        "tap_to_click": {
+            "title": "Tocar para hacer clic",
+            "detail": "Haz clic tocando el trackpad sin presionar",
+            "enabled": "Tocar para hacer clic activado",
+            "disabled": "Tocar para hacer clic desactivado"
+        },
+        "gestures_header": "Gestos y opciones de clic",
+        "two_finger_right_click": {
+            "title": "Clic derecho con dos dedos",
+            "detail": "Realiza clic derecho con dos dedos",
+            "enabled": "Clic derecho con dos dedos activado",
+            "disabled": "Clic derecho con dos dedos desactivado"
+        },
+        "two_finger_scroll": {
+            "title": "Desplazamiento con dos dedos",
+            "detail": "Desplázate deslizando con dos dedos",
+            "enabled": "Desplazamiento con dos dedos activado",
+            "disabled": "Desplazamiento con dos dedos desactivado"
+        },
+        "invert_scroll": {
+            "title": "Invertir dirección de desplazamiento",
+            "detail": "Usa desplazamiento natural (estilo iOS) o tradicional",
+            "natural": "Desplazamiento natural activado (estilo iOS)",
+            "traditional": "Desplazamiento tradicional activado"
+        },
+        "multi_touch": {
+            "title": "Gestos multitáctiles",
+            "detail": "Activa gestos avanzados como pellizcar para hacer zoom",
+            "enabled": "Gestos multitáctiles activados",
+            "disabled": "Gestos multitáctiles desactivados"
+        },
+        "advanced_header": "Opciones avanzadas",
+        "edge_zone": {
+            "title": "Zonas muertas en los bordes",
+            "detail": "Define zonas en los bordes para ignorar toques accidentales"
+        },
+        "dead_zone": {
+            "title": "Zona muerta de movimiento",
+            "detail": "Umbral mínimo de movimiento antes de registrar como deslizamiento"
+        }
+    },
+    "gyro": {
+        "title": "Configuración de Giroscopio",
+        "header": "Giroscopio",
+        "toggle": "Activar giroscopio",
+        "settings_entry": "Configuración de giroscopio",
+        "settings_detail": "Ajustar escalares y probar",
+        "scalars_header": "Escalares de sensibilidad",
+        "scalars_description": "Ajusta la sensibilidad de cada eje (0.1x - 3.0x). Valores más altos = más sensible.",
+        "scalar_suffix": "Escala",
+        "test_header": "Prueba y calibración",
+        "test_description": "Abre una vista con una silueta de PS Vita que se mueve según los sensores.",
+        "test_button": "Probar sensores",
+        "test_detail": "Abrir prueba visual",
+        "test_title": "Prueba de sensores",
+        "notify_enabled": "Giroscopio activado",
+        "notify_disabled": "Giroscopio desactivado"
+    },
+    "session": {
+        "pause": {
+            "title": "Menú de pausa",
+            "keyboard": "Teclado en pantalla",
+            "resume": "Reanudar",
+            "disconnect": "Salir y dejar el juego abierto",
+            "close_app": "Cerrar el juego",
+            "notify_disconnected": "Desconectado del PC",
+            "notify_app_closed": "Juego cerrado en el PC"
+        },
+        "app_select": {
+            "subtitle": "Selecciona una aplicación para iniciar",
+            "connecting": "Conectando...",
+            "reconnecting": "Reconectando...",
+            "reconnect_failed": "No se pudo reconectar la transmisión",
+            "starting": "Iniciando...",
+            "error_no_host": "Error: No se encontró la información del PC.",
+            "no_apps": "No se encontraron aplicaciones en este PC.",
+            "running_session": "Sesión en curso",
+            "error_connect": "Error al conectar con el servidor",
+            "paired": "Emparejado",
+            "pairing_failed": "Emparejamiento cancelado o fallido",
+            "error_start_app": "Error al iniciar la aplicación",
+            "error_start_stream": "Error al iniciar la transmisión",
+            "active_session_msg": "Tienes abierto: $(app)",
+            "button_resume": "Seguir jugando",
+            "button_start_new": "Cerrarlo y elegir otro",
+            "ending_session": "Cerrando sesión en el PC...",
+            "error_end_session": "Error al cerrar la sesión en el PC",
+            "moonmic_not_connected": "Moonmic no está conectado",
+            "moonmic_host_active": "Moonmic está activo en el PC",
+            "resolution_prompt_body": "La pantalla del PC cambiará a $(res) antes de iniciar (puede reiniciar Sunshine). ¿Continuar?",
+            "resolution_prompt_continue": "Continuar",
+            "resolution_prompt_cancel": "Cancelar"
+        }
+    }
+}

@@ -1,0 +1,57 @@
+pkgname=ffmpeg
+pkgver=6.0.vita
+pkgrel=5
+gitrev=d395e7a8744338ed780dfcfe13d78b111715e173
+url="https://github.com/AorsiniYT/FFmpeg-vita"
+source=("FFmpeg-vita-${gitrev}.tar.gz::https://github.com/AorsiniYT/FFmpeg-vita/archive/${gitrev}.tar.gz")
+sha256sums=('bd56a2a9e2d1f927bace2f46cc3913e07f9f50a53a5bbea8c54ec918b44be880')
+depends=('mbedtls')
+
+build() {
+  cd "FFmpeg-vita-${gitrev}"
+  ./configure --prefix=$VITASDK/arm-vita-eabi \
+        --enable-vita \
+        --target-os=vita \
+        --enable-cross-compile \
+        --disable-runtime-cpudetect \
+        --disable-armv5te \
+        --cross-prefix=$VITASDK/bin/arm-vita-eabi- \
+        --extra-ldflags="-L$VITASDK/arm-vita-eabi/lib" \
+        --extra-libs="-lpthread" \
+        --disable-shared \
+        --enable-static \
+        --disable-programs \
+        --disable-doc \
+        --disable-autodetect \
+        --enable-swscale \
+        --enable-swresample \
+        --disable-encoders \
+        --disable-muxers \
+        --disable-demuxers \
+        --enable-demuxer='hls,flac,flv,aac,h264,hevc,mp3,wav,mov,matroska' \
+        --disable-parsers \
+        --enable-parser='aac,aac_latm,bmp,flac,h264,hdr,hevc,mpeg4video,mpeg4audio,mpegvideo' \
+        --disable-decoders \
+        --enable-decoder='h264,aac,bmp,flv,flac,aac_vita,mp3_vita,h264_vita' \
+        --enable-network \
+        --disable-protocols \
+        --enable-protocol='file,http,tcp,tls,hls,https,rtp,crypto,httpproxy' \
+        --disable-iconv \
+        --disable-lzma \
+        --disable-sdl2 \
+        --disable-xlib \
+        --disable-avdevice \
+        --disable-avfilter \
+        --extra-cflags='-Wno-error=incompatible-pointer-types' \
+        --enable-mbedtls --enable-version3 \
+        --enable-pthreads
+
+  sed 's/#define HAVE_GETADDRINFO 1/#define HAVE_GETADDRINFO 0/g' -i config.h
+
+  make -j"${VITA_BUILD_JOBS:-$(nproc)}"
+}
+
+package () {
+  cd "FFmpeg-vita-${gitrev}"
+  make DESTDIR=$pkgdir install
+}

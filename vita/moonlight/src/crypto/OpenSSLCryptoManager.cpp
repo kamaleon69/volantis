@@ -1,0 +1,375 @@
+#ifdef USE_OPENSSL_CRYPTO
+
+#include "OpenSSLCryptoManager.hpp"
+// #include "Logger.hpp"
+#include <openssl/aes.h>
+#include <openssl/evp.h>
+#include <openssl/pem.h>
+#include <openssl/pkcs12.h>
+#include <openssl/sha.h>
+#include <openssl/x509.h>
+#include <string.h>
+
+#include <cstdlib>
+#include <limits>
+#include <string>
+
+static Data m_cert;
+static Data m_key;
+static std::string m_loadedKeyDir;
+
+static const int NUM_BITS  = 2048;
+static const int SERIAL    = 0;
+static const int NUM_YEARS = 10;
+
+static bool _generate_new_cert_key_pair(const std::string& keyDir);
+
+bool OpenSSLCryptoManager::load_cert_key_pair(const std::string& keyDir)
+{
+    std::string actualKeyDir = keyDir.empty() ? "." : keyDir;
+    if (m_key.is_empty() || m_cert.is_empty() || m_loadedKeyDir != actualKeyDir)
+    {
+        Data cert = Data::read_from_file(actualKeyDir + "/" + CERTIFICATE_FILE_NAME);
+        Data key  = Data::read_from_file(actualKeyDir + "/" + KEY_FILE_NAME);
+
+        if (!cert.is_empty() && !key.is_empty())
+        {
+            m_cert         = cert;
+            m_key          = key;
+            m_loadedKeyDir = actualKeyDir;
+            return true;
+        }
+        m_cert = Data();
+        m_key  = Data();
+        m_loadedKeyDir.clear();
+        return false;
+    }
+    return true;
+}
+
+bool OpenSSLCryptoManager::generate_new_cert_key_pair(const std::string& keyDir)
+{
+    std::string actualKeyDir = keyDir.empty() ? "." : keyDir;
+    if (_generate_new_cert_key_pair(actualKeyDir))
+    {
+        if (!m_cert.is_empty() && !m_key.is_empty())
+        {
+            m_cert.write_to_file(actualKeyDir + "/" + CERTIFICATE_FILE_NAME);
+            m_key.write_to_file(actualKeyDir + "/" + KEY_FILE_NAME);
+            m_loadedKeyDir = actualKeyDir;
+            return true;
+        }
+    }
+    return false;
+}
+
+void OpenSSLCryptoManager::remove_cert_key_pair(const std::string& keyDir)
+{
+    std::string actualKeyDir = keyDir.empty() ? "." : keyDir;
+    remove((actualKeyDir + "/" + CERTIFICATE_FILE_NAME).c_str());
+    remove((actualKeyDir + "/" + KEY_FILE_NAME).c_str());
+    m_cert = Data();
+    m_key  = Data();
+    m_loadedKeyDir.clear();
+}
+
+Data OpenSSLCryptoManager::cert_data()
+{
+    return m_cert;
+}
+
+Data OpenSSLCryptoManager::key_data()
+{
+    return m_key;
+}
+
+Data OpenSSLCryptoManager::SHA1_hash_data(Data data)
+{
+    unsigned char sha1[20];
+    SHA1(data.bytes(), data.size(), sha1);
+    return Data(sha1, sizeof(sha1));
+}
+
+Data OpenSSLCryptoManager::SHA256_hash_data(Data data)
+{
+    unsigned char sha256[32];
+    SHA256(data.bytes(), data.size(), sha256);
+    return Data(sha256, sizeof(sha256));
+}
+
+Data OpenSSLCryptoManager::create_AES_key_from_salt_SHA1(Data salted_pin)
+{
+    return SHA1_hash_data(salted_pin).subdata(0, 16);
+}
+
+Data OpenSSLCryptoManager::create_AES_key_from_salt_SHA256(Data salted_pin)
+{
+    return SHA256_hash_data(salted_pin).subdata(0, 16);
+}
+
+static size_t get_encrypt_size(const Data& data)
+{
+    if (data.is_empty() || data.size() > std::numeric_limits<size_t>::max() - 15)
+        return 0;
+    return (data.size() + 15) & ~static_cast<size_t>(15);
+}
+
+Data OpenSSLCryptoManager::aes_encrypt(Data data, Data key)
+{
+    const size_t size = get_encrypt_size(data);
+    if (key.size() != 16 || size == 0)
+        return Data();
+
+    Data padded(size);
+    Data encrypted(size);
+    if (padded.is_empty() || encrypted.is_empty())
+        return Data();
+    memcpy(padded.bytes(), data.bytes(), data.size());
+
+    AES_KEY aes_key;
+    if (AES_set_encrypt_key(key.bytes(), 128, &aes_key) != 0)
+        return Data();
+    for (size_t offset = 0; offset < size; offset += 16)
+        AES_encrypt(padded.bytes() + offset, encrypted.bytes() + offset, &aes_key);
+    return encrypted;
+}
+
+Data OpenSSLCryptoManager::aes_decrypt(Data data, Data key)
+{
+    if (key.size() != 16 || data.is_empty() || (data.size() % 16) != 0)
+        return Data();
+
+    Data decrypted(data.size());
+    if (decrypted.is_empty())
+        return Data();
+
+    AES_KEY aes_key;
+    if (AES_set_decrypt_key(key.bytes(), 128, &aes_key) != 0)
+        return Data();
+    for (size_t offset = 0; offset < data.size(); offset += 16)
+        AES_decrypt(data.bytes() + offset, decrypted.bytes() + offset, &aes_key);
+    return decrypted;
+}
+
+Data OpenSSLCryptoManager::signature(Data cert)
+{
+    BIO* bio   = BIO_new_mem_buf(cert.bytes(), cert.size());
+    X509* x509 = PEM_read_bio_X509(bio, NULL, NULL, NULL);
+
+    if (!x509)
+    {
+        BIO_free(bio);
+        return Data();
+    }
+
+#if (OPENSSL_VERSION_NUMBER < 0x10002000L)
+    ASN1_BIT_STRING* asn_signature = x509->signature;
+#elif (OPENSSL_VERSION_NUMBER < 0x10100000L)
+    ASN1_BIT_STRING* asn_signature;
+    X509_get0_signature(&asn_signature, NULL, x509);
+#else
+    const ASN1_BIT_STRING* asn_signature;
+    X509_get0_signature(&asn_signature, NULL, x509);
+#endif
+
+    Data sig = Data(asn_signature->data, asn_signature->length);
+    BIO_free(bio);
+    X509_free(x509);
+    return sig;
+}
+
+bool OpenSSLCryptoManager::verify_signature(Data data, Data signature, Data cert)
+{
+    BIO* bio   = BIO_new_mem_buf(cert.bytes(), cert.size());
+    X509* x509 = PEM_read_bio_X509(bio, NULL, NULL, NULL);
+
+    BIO_free(bio);
+
+    if (!x509)
+    {
+        return false;
+    }
+
+    EVP_PKEY* pub_key = X509_get_pubkey(x509);
+    EVP_MD_CTX* mdctx = NULL;
+    mdctx             = EVP_MD_CTX_create();
+    EVP_DigestVerifyInit(mdctx, NULL, EVP_sha256(), NULL, pub_key);
+    EVP_DigestVerifyUpdate(mdctx, data.bytes(), data.size());
+    int result = EVP_DigestVerifyFinal(mdctx, signature.bytes(), signature.size());
+
+    X509_free(x509);
+    EVP_PKEY_free(pub_key);
+    EVP_MD_CTX_destroy(mdctx);
+    return result > 0;
+}
+
+Data OpenSSLCryptoManager::sign_data(Data data, Data key)
+{
+    BIO* bio       = BIO_new_mem_buf(key.bytes(), key.size());
+    EVP_PKEY* pkey = PEM_read_bio_PrivateKey(bio, NULL, NULL, NULL);
+
+    BIO_free(bio);
+
+    if (!pkey)
+    {
+        return Data();
+    }
+
+    EVP_MD_CTX* mdctx = EVP_MD_CTX_create();
+    EVP_DigestSignInit(mdctx, NULL, EVP_sha256(), NULL, pkey);
+    EVP_DigestSignUpdate(mdctx, data.bytes(), data.size());
+    size_t slen;
+    EVP_DigestSignFinal(mdctx, NULL, &slen);
+    unsigned char* signature = (unsigned char*)malloc(slen);
+    if (!signature)
+    {
+        EVP_PKEY_free(pkey);
+        EVP_MD_CTX_destroy(mdctx);
+        return Data();
+    }
+    int result = EVP_DigestSignFinal(mdctx, signature, &slen);
+
+    EVP_PKEY_free(pkey);
+    EVP_MD_CTX_destroy(mdctx);
+
+    if (result <= 0)
+    {
+        free(signature);
+        return Data();
+    }
+
+    Data signed_data = Data(signature, slen);
+    free(signature);
+    return signed_data;
+}
+
+// Cert and key generator
+
+static Data _cert_data(X509* cert)
+{
+    BIO* bio = BIO_new(BIO_s_mem());
+
+    PEM_write_bio_X509(bio, cert);
+
+    BUF_MEM* mem;
+    BIO_get_mem_ptr(bio, &mem);
+    Data data = Data(mem->data, mem->length);
+    BIO_free(bio);
+    return data;
+}
+
+static Data _key_data(EVP_PKEY* pk)
+{
+    BIO* bio = BIO_new(BIO_s_mem());
+
+#if (OPENSSL_VERSION_NUMBER < 0x10100000L)
+    PEM_write_bio_PrivateKey(bio, pk, NULL, NULL, 0, NULL, NULL);
+#else
+    PEM_write_bio_PrivateKey_traditional(bio, pk, NULL, NULL, 0, NULL, NULL);
+#endif
+
+    BUF_MEM* mem;
+    BIO_get_mem_ptr(bio, &mem);
+    Data data = Data(mem->data, mem->length);
+    BIO_free(bio);
+    return data;
+}
+
+static bool _generate_new_cert_key_pair(const std::string& keyDir)
+{
+    BIO* bio_err = BIO_new_fp(stderr, BIO_NOCLOSE);
+
+    X509* cert   = X509_new();
+    EVP_PKEY* pk = EVP_PKEY_new();
+    BIGNUM* bne  = BN_new();
+    RSA* rsa     = RSA_new();
+
+    BN_set_word(bne, RSA_F4);
+    RSA_generate_key_ex(rsa, NUM_BITS, bne, NULL);
+
+    EVP_PKEY_assign_RSA(pk, rsa);
+
+    X509_set_version(cert, 2);
+    ASN1_INTEGER_set(X509_get_serialNumber(cert), SERIAL);
+#if OPENSSL_VERSION_NUMBER < 0x10100000L
+    X509_gmtime_adj(X509_get_notBefore(cert), 0);
+    X509_gmtime_adj(X509_get_notAfter(cert), 60 * 60 * 24 * 365 * NUM_YEARS);
+#else
+    ASN1_TIME* before = ASN1_STRING_dup(X509_get0_notBefore(cert));
+    ASN1_TIME* after  = ASN1_STRING_dup(X509_get0_notAfter(cert));
+
+    X509_gmtime_adj(before, 0);
+    X509_gmtime_adj(after, 60 * 60 * 24 * 365 * NUM_YEARS);
+
+    X509_set1_notBefore(cert, before);
+    X509_set1_notAfter(cert, after);
+
+    ASN1_STRING_free(before);
+    ASN1_STRING_free(after);
+#endif
+
+    X509_set_pubkey(cert, pk);
+
+    X509_NAME* name = X509_get_subject_name(cert);
+    X509_NAME_add_entry_by_txt(name, "CN", MBSTRING_ASC, (const unsigned char*)"NVIDIA GameStream Client", -1, -1, 0);
+    X509_set_issuer_name(cert, name);
+
+    X509_sign(cert, pk, EVP_sha256());
+
+    BN_free(bne);
+
+    BIO_free(bio_err);
+
+    m_cert = _cert_data(cert);
+    m_key  = _key_data(pk);
+
+    // GFE expects this legacy PKCS#12 password and alias.
+    std::string p12Path = keyDir + "/client.p12";
+    PKCS12* p12         = PKCS12_create(
+        (char*)"limelight", // password
+        (char*)"GameStream", // alias
+        pk, // private key
+        cert, // certificado
+        NULL, 0, 0, 0, 0, 0);
+    if (p12)
+    {
+        FILE* p12file = fopen(p12Path.c_str(), "wb");
+        if (p12file)
+        {
+            i2d_PKCS12_fp(p12file, p12);
+            fclose(p12file);
+        }
+        PKCS12_free(p12);
+    }
+
+    X509_free(cert);
+    EVP_PKEY_free(pk);
+    return true;
+}
+
+std::string OpenSSLCryptoManager::public_key_pin(Data pemCert)
+{
+    if (pemCert.is_empty())
+        return {};
+    BIO* bio   = BIO_new_mem_buf(pemCert.bytes(), static_cast<int>(pemCert.size()));
+    X509* x509 = bio ? PEM_read_bio_X509(bio, nullptr, nullptr, nullptr) : nullptr;
+    BIO_free(bio);
+    if (!x509)
+        return {};
+
+    std::string pin;
+    unsigned char* der = nullptr;
+    const int length   = i2d_X509_PUBKEY(X509_get_X509_PUBKEY(x509), &der);
+    if (length > 0)
+    {
+        Data hash = SHA256_hash_data(Data(der, length));
+        unsigned char encoded[64];
+        const int written = EVP_EncodeBlock(encoded, hash.bytes(), static_cast<int>(hash.size()));
+        pin               = "sha256//" + std::string((const char*)encoded, written);
+    }
+    OPENSSL_free(der);
+    X509_free(x509);
+    return pin;
+}
+
+#endif

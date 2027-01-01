@@ -1,0 +1,381 @@
+diff --git a/library/include/borealis/core/application.hpp b/library/include/borealis/core/application.hpp
+index cfff62bf9edebb44efc387c49405fe6adea880c8..3bf5925bf311e1a4e67bdce059f03b1df5bcd727 100644
+--- a/library/include/borealis/core/application.hpp
++++ b/library/include/borealis/core/application.hpp
+@@ -219,6 +219,15 @@ class Application
+      */
+     static void setLimitedFPS(size_t fps);
+ 
++    /** Enable the platform low-latency presentation policy. */
++    static void setLowLatencyMode(bool enabled);
++
++    /** Use immediate display updates where supported. */
++    static void setImmediatePresentation(bool enabled);
++
++    /** Synchronize common dialogs without changing the application swap interval. */
++    static void setCommonDialogVSync(bool enabled);
++
+     /**
+      * Set the swap interval
+      * Must be called after createWindow. On some platforms, it is impossible to set it back
+@@ -273,6 +282,8 @@ class Application
+     static GenericEvent* getGlobalFocusChangeEvent();
+     static VoidEvent* getGlobalHintsUpdateEvent();
+     static Event<InputType>* getGlobalInputTypeChangeEvent();
++    /** Fired after view drawing and before NanoVG flushes the frame. */
++    static VoidEvent* getPrePresentEvent();
+     static VoidEvent* getRunLoopEvent();
+     static VoidEvent* getExitEvent();
+     static VoidEvent* getExitDoneEvent();
+@@ -418,6 +429,7 @@ class Application
+     inline static GenericEvent globalFocusChangeEvent;
+     inline static VoidEvent globalHintsUpdateEvent;
+     inline static Event<InputType> globalInputTypeChangeEvent;
++    inline static VoidEvent prePresentEvent;
+     inline static VoidEvent runLoopEvent;
+     inline static VoidEvent exitEvent;
+     inline static VoidEvent exitDoneEvent;
+diff --git a/library/include/borealis/core/video.hpp b/library/include/borealis/core/video.hpp
+index c02cde7790aa7cecd63a87cc71a198883b81de55..4cd0f2876bb7306cf173164cf927b90ec267c8c7 100644
+--- a/library/include/borealis/core/video.hpp
++++ b/library/include/borealis/core/video.hpp
+@@ -64,6 +64,11 @@ class VideoContext
+ 
+     virtual NVGcontext* getNVGContext() = 0;
+ 
++    // Platforms may override this when presentation requires a different queue policy.
++    virtual void setLowLatencyMode(bool enabled) { (void)enabled; }
++    virtual void setImmediatePresentation(bool enabled) { (void)enabled; }
++    virtual void setCommonDialogVSync(bool enabled) { (void)enabled; }
++
+     virtual void setSwapInterval(int interval) = 0;
+ 
+     virtual int getCurrentMonitorIndex() { return 0; }
+diff --git a/library/include/borealis/extern/nanovg/nanovg_gxm_utils.h b/library/include/borealis/extern/nanovg/nanovg_gxm_utils.h
+index 28a06ed63849d5f2f10d871960cbdb448b2ff68a..d442b231a44427c5e325c5aaa75482113c70b419 100644
+--- a/library/include/borealis/extern/nanovg/nanovg_gxm_utils.h
++++ b/library/include/borealis/extern/nanovg/nanovg_gxm_utils.h
+@@ -40,7 +40,7 @@ extern "C"
+ #define DISPLAY_WIDTH 960
+ #define DISPLAY_HEIGHT 544
+ #define DISPLAY_STRIDE 960
+-#define DISPLAY_BUFFER_COUNT 3
++#define DISPLAY_BUFFER_COUNT 2
+ #define MAX_PENDING_SWAPS (DISPLAY_BUFFER_COUNT - 1)
+ 
+ #define DISPLAY_COLOR_FORMAT SCE_GXM_COLOR_FORMAT_A8B8G8R8
+@@ -224,6 +224,10 @@ void gxmClear(void);
+  */
+ void gxmSwapInterval(int interval);
+ 
++void gxmSetImmediatePresentation(int enabled);
++void gxmSetCommonDialogVSync(int enabled);
++void gxmSetFragmentNotification(const SceGxmNotification *notification);
++
+ int gxmDialogUpdate(void);
+ 
+ unsigned short *gxmGetSharedIndices(void);
+@@ -258,4 +261,6 @@ struct display_queue_callback_data {
+     void *addr;
++    int immediatePresentation;
++    int swapInterval;
+ };
+ 
+ struct clear_vertex {
+@@ -266,6 +272,10 @@ static struct gxm_internal {
+     SceGxmContext *context;
+     SceGxmShaderPatcher *shader_patcher;
+     NVGXMinitOptions initOptions;
++    int commonDialogVSync;
++    int immediatePresentation;
++    SceGxmNotification fragmentNotification;
++    int fragmentNotificationPending;
+ 
+     // clear shader
+     NVGXMshaderProgram clearProg;
+@@ -352,10 +359,13 @@ static void display_queue_callback(const void *callbackData) {
+     display_fb.width = DISPLAY_WIDTH;
+     display_fb.height = DISPLAY_HEIGHT;
+ 
+-    sceDisplaySetFrameBuf(&display_fb, SCE_DISPLAY_SETBUF_NEXTFRAME);
++    int swapInterval = cb_data->swapInterval;
++    int immediatePresentation = cb_data->immediatePresentation;
+ 
+-    if (gxm_internal.initOptions.swapInterval) {
+-        GXM_CHECK_VOID(sceDisplayWaitVblankStartMulti(gxm_internal.initOptions.swapInterval));
++    sceDisplaySetFrameBuf(&display_fb, immediatePresentation ? SCE_DISPLAY_SETBUF_IMMEDIATE : SCE_DISPLAY_SETBUF_NEXTFRAME);
++
++    if (swapInterval) {
++        GXM_CHECK_VOID(sceDisplayWaitVblankStartMulti(swapInterval));
+     }
+ }
+ 
+@@ -1022,7 +1032,10 @@ void gxmBeginFrameEx(NVGXMframebuffer *fb, unsigned int flags) {
+ }
+ 
+ void gxmEndFrame(void) {
+-    GXM_CHECK_VOID(sceGxmEndScene(gxm_internal.context, NULL, NULL));
++    const SceGxmNotification *fragmentNotification = gxm_internal.fragmentNotificationPending
++        ? &gxm_internal.fragmentNotification : NULL;
++    GXM_CHECK_VOID(sceGxmEndScene(gxm_internal.context, NULL, fragmentNotification));
++    gxm_internal.fragmentNotificationPending = 0;
+ }
+ 
+ void gxmSwapBuffer(void) {
+@@ -1033,5 +1048,11 @@ void gxmSwapBuffer(void) {
+     struct display_queue_callback_data queue_cb_data;
+     queue_cb_data.addr = fb->gxm_color_surfaces[fb->gxm_back_buffer_index].surface_addr;
++    queue_cb_data.immediatePresentation = gxm_internal.immediatePresentation;
++    queue_cb_data.swapInterval = gxm_internal.initOptions.swapInterval;
++    if (gxm_internal.commonDialogVSync) {
++        queue_cb_data.immediatePresentation = 0;
++        queue_cb_data.swapInterval = 1;
++    }
+ 
+     GXM_CHECK_VOID(sceGxmDisplayQueueAddEntry(
+             fb->gxm_color_surfaces[fb->gxm_front_buffer_index].sync_object,
+@@ -1045,6 +1066,23 @@ void gxmSwapInterval(int interval) {
+     gxm_internal.initOptions.swapInterval = interval;
+ }
+ 
++void gxmSetImmediatePresentation(int enabled) {
++    gxm_internal.immediatePresentation = enabled;
++}
++
++void gxmSetCommonDialogVSync(int enabled) {
++    gxm_internal.commonDialogVSync = enabled;
++}
++
++void gxmSetFragmentNotification(const SceGxmNotification *notification) {
++    if (notification) {
++        gxm_internal.fragmentNotification = *notification;
++        gxm_internal.fragmentNotificationPending = 1;
++    } else {
++        gxm_internal.fragmentNotificationPending = 0;
++    }
++}
++
+ int gxmDialogUpdate(void) {
+     NVGXMwindow *window = gxm_internal.window;
+     if (!window) return SCE_COMMON_DIALOG_RESULT_ABORTED;
+diff --git a/library/include/borealis/platforms/psv/psv_video.hpp b/library/include/borealis/platforms/psv/psv_video.hpp
+index 5ea4bb8aff4a584bb14dfd35f2ffadffa6bbaaa5..1b789d631098be208601e507330bd8579c689539 100644
+--- a/library/include/borealis/platforms/psv/psv_video.hpp
++++ b/library/include/borealis/platforms/psv/psv_video.hpp
+@@ -32,6 +32,9 @@ class PsvVideoContext : public VideoContext
+     void resetState() override;
+     void beginFrame() override;
+     void endFrame() override;
++    void setLowLatencyMode(bool enabled) override;
++    void setImmediatePresentation(bool enabled) override;
++    void setCommonDialogVSync(bool enabled) override;
+     void setSwapInterval(int interval) override;
+     double getScaleFactor() override;
+     NVGcontext* getNVGContext() override;
+@@ -41,6 +44,7 @@ class PsvVideoContext : public VideoContext
+   private:
+     NVGcontext* nvgContext;
+     NVGXMwindow* window;
++    bool lowLatencyMode = false;
+ };
+ 
+ } // namespace brls
+diff --git a/library/lib/core/application.cpp b/library/lib/core/application.cpp
+index a45103da2747e71b2367e4ad59fab26e3c073849..49990a65897bd20e22055c64e09b98af915dd311 100644
+--- a/library/lib/core/application.cpp
++++ b/library/lib/core/application.cpp
+@@ -808,6 +808,7 @@ void Application::frame()
+ 
+     // End frame
+     nvgResetTransform(Application::getNVGContext()); // scale
++    prePresentEvent.fire();
+     nvgEndFrame(Application::getNVGContext());
+ 
+     Application::platform->getVideoContext()->endFrame();
+@@ -869,6 +870,21 @@ void Application::setLimitedFPS(size_t fps)
+     Application::limitedFrameTime = fps == 0 ? 0 : 1000000.0f / fps;
+ }
+ 
++void Application::setLowLatencyMode(bool enabled)
++{
++    Application::platform->getVideoContext()->setLowLatencyMode(enabled);
++}
++
++void Application::setImmediatePresentation(bool enabled)
++{
++    Application::platform->getVideoContext()->setImmediatePresentation(enabled);
++}
++
++void Application::setCommonDialogVSync(bool enabled)
++{
++    Application::platform->getVideoContext()->setCommonDialogVSync(enabled);
++}
++
+ void Application::setSwapInterval(int interval)
+ {
+     Application::platform->getVideoContext()->setSwapInterval(interval);
+@@ -1233,6 +1249,11 @@ Event<InputType>* Application::getGlobalInputTypeChangeEvent()
+     return &Application::globalInputTypeChangeEvent;
+ }
+ 
++VoidEvent* Application::getPrePresentEvent()
++{
++    return &Application::prePresentEvent;
++}
++
+ VoidEvent* Application::getRunLoopEvent()
+ {
+     return &Application::runLoopEvent;
+diff --git a/library/include/borealis/core/ime.hpp b/library/include/borealis/core/ime.hpp
+--- a/library/include/borealis/core/ime.hpp
++++ b/library/include/borealis/core/ime.hpp
+@@ -34,6 +34,7 @@ enum KeyboardKeyDisableBitmask
+     KEYBOARD_DISABLE_NUMBERS      = 1 << 5,
+     KEYBOARD_DISABLE_DOWNLOADCODE = 1 << 6,
+     KEYBOARD_DISABLE_USERNAME     = 1 << 7,
++    KEYBOARD_USE_EXTENDED_NUMBER  = 1 << 8,
+ };
+ 
+ class ImeManager
+diff --git a/library/lib/platforms/psv/psv_ime.cpp b/library/lib/platforms/psv/psv_ime.cpp
+--- a/library/lib/platforms/psv/psv_ime.cpp
++++ b/library/lib/platforms/psv/psv_ime.cpp
+@@ -201,7 +201,9 @@ bool PsvImeManager::openForText(std::function<void(std::string)> f, std::string
+ {
+     bool ret;
+     auto ime = new PsvImeView();
+-    ime->setTextFieldType(SCE_IME_TYPE_DEFAULT);
++    ime->setTextFieldType((kbdDisableBitmask & KeyboardKeyDisableBitmask::KEYBOARD_USE_EXTENDED_NUMBER)
++            ? SCE_IME_TYPE_EXTENDED_NUMBER
++            : SCE_IME_TYPE_DEFAULT);
+     ime->setCallback(f);
+     ime->setHeaderText(headerText);
+     ime->setInitialText(initialText);
+diff --git a/library/lib/platforms/psv/psv_video.cpp b/library/lib/platforms/psv/psv_video.cpp
+index 9352721f2a533ccd846378ca660b6ce7861b9de4..d3f798ec1824a885b2c97db647aa83fc88c48d42 100644
+--- a/library/lib/platforms/psv/psv_video.cpp
++++ b/library/lib/platforms/psv/psv_video.cpp
+@@ -87,10 +87,22 @@ void PsvVideoContext::beginFrame() {
+ 
+ void PsvVideoContext::endFrame() {
+     gxmEndFrame();
+     gxmDialogUpdate();
+     gxmSwapBuffer();
+ }
+ 
++void PsvVideoContext::setLowLatencyMode(bool enabled) {
++    lowLatencyMode = enabled;
++}
++
++void PsvVideoContext::setImmediatePresentation(bool enabled) {
++    gxmSetImmediatePresentation(enabled);
++}
++
++void PsvVideoContext::setCommonDialogVSync(bool enabled) {
++    gxmSetCommonDialogVSync(enabled);
++}
++
+ void PsvVideoContext::setSwapInterval(int interval) {
+     VideoContext::swapInterval = interval;
+     gxmSwapInterval(interval);
+
+diff --git a/library/lib/views/hint.cpp b/library/lib/views/hint.cpp
+--- a/library/lib/views/hint.cpp
++++ b/library/lib/views/hint.cpp
+@@ -87,39 +87,39 @@
+     switch (button)
+     {
+         case BUTTON_A:
+-            return "\uE0E0";
++            return "\u00D7";
+         case BUTTON_B:
+-            return "\uE0E1";
++            return "\u25CB";
+         case BUTTON_X:
+-            return "\uE0E2";
++            return "\u25A1";
+         case BUTTON_Y:
+-            return "\uE0E3";
++            return "\u25B3";
+         case BUTTON_LSB:
+-            return "\uE104";
++            return "L3";
+         case BUTTON_RSB:
+-            return "\uE105";
++            return "R3";
+         case BUTTON_LT:
+-            return "\uE0E6";
++            return "L2";
+         case BUTTON_RT:
+-            return "\uE0E7";
++            return "R2";
+         case BUTTON_LB:
+-            return "\uE0E4";
++            return "L";
+         case BUTTON_RB:
+-            return "\uE0E5";
++            return "R";
+         case BUTTON_START:
+-            return "\uE0EF";
++            return "START";
+         case BUTTON_BACK:
+-            return "\uE0F0";
++            return "SELECT";
+         case BUTTON_LEFT:
+-            return "\uE0ED";
++            return "\u2190";
+         case BUTTON_UP:
+-            return "\uE0EB";
++            return "\u2191";
+         case BUTTON_RIGHT:
+-            return "\uE0EE";
++            return "\u2192";
+         case BUTTON_DOWN:
+-            return "\uE0EC";
++            return "\u2193";
+         default:
+-            return "\uE152";
++            return "?";
+     }
+ }
+ 
+diff --git a/library/lib/platforms/desktop/desktop_font.cpp b/library/lib/platforms/desktop/desktop_font.cpp
+--- a/library/lib/platforms/desktop/desktop_font.cpp
++++ b/library/lib/platforms/desktop/desktop_font.cpp
+@@ -143,6 +143,9 @@
+         nvgAddFallbackFontId(vg, Application::getFont(FONT_REGULAR), Application::getFont(FONT_EMOJI));
+     }
+ 
++    // Vita uses standard Unicode controller prompts and does not require the
++    // proprietary Switch symbols font.
++#if !defined(__PSV__)
+     // bottom bar icons
+     if (loadFont(FONT_SWITCH_ICONS, USER_ICON_PATH))
+     {
+@@ -164,6 +167,8 @@
+         }
+     }
+ 
++#endif
++
+     // Material icons
+     if (this->loadMaterialFromResources())
+     {
+diff --git a/library/lib/platforms/psv/psv_platform.cpp b/library/lib/platforms/psv/psv_platform.cpp
+index 288d539..5162f62 100644
+--- a/library/lib/platforms/psv/psv_platform.cpp
++++ b/library/lib/platforms/psv/psv_platform.cpp
+@@ -86,7 +86,12 @@ PsvPlatform::PsvPlatform()
+             { SCE_SYSTEM_PARAM_LANG_CHINESE_T, LOCALE_ZH_HANT },
+             { SCE_SYSTEM_PARAM_LANG_JAPANESE, LOCALE_JA },
+             { SCE_SYSTEM_PARAM_LANG_KOREAN, LOCALE_Ko },
+-            { SCE_SYSTEM_PARAM_LANG_ITALIAN, LOCALE_IT }
++            { SCE_SYSTEM_PARAM_LANG_ITALIAN, LOCALE_IT },
++            { SCE_SYSTEM_PARAM_LANG_SPANISH, LOCALE_ES },
++            { SCE_SYSTEM_PARAM_LANG_FRENCH, LOCALE_FR },
++            { SCE_SYSTEM_PARAM_LANG_PORTUGUESE_PT, LOCALE_PT_BR },
++            { SCE_SYSTEM_PARAM_LANG_PORTUGUESE_BR, LOCALE_PT_BR },
++            { SCE_SYSTEM_PARAM_LANG_RUSSIAN, LOCALE_RU }
+         };
+ 
+         if (psv2brls.count(systemLanguage) > 0) {

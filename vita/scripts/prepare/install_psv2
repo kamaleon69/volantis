@@ -1,0 +1,59 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+pvr_psp2_version="3.9"
+
+if [ -z "${VITASDK:-}" ]; then
+    VITASDK=/usr/local/vitasdk
+fi
+export VITASDK="${VITASDK%/}"
+
+for tool in curl unzip sed find cp mktemp; do
+    if ! command -v "$tool" >/dev/null 2>&1; then
+        echo "ERROR: required host tool '$tool' is missing." >&2
+        exit 2
+    fi
+done
+
+if [ ! -d "$VITASDK/arm-vita-eabi" ]; then
+    echo "ERROR: VitaSDK sysroot not found at $VITASDK/arm-vita-eabi" >&2
+    exit 3
+fi
+
+workdir="$(mktemp -d "${TMPDIR:-/tmp}/pvr-psp2.XXXXXX")"
+trap 'rm -rf "$workdir"' EXIT
+stage="$workdir/stage"
+mkdir -p "$stage/include" "$stage/lib" "$stage/share/sdl2/suprx"
+
+fetch() {
+    local url="$1" output="$2"
+    echo "[PVR] Downloading $(basename "$output")..."
+    curl --fail --location --retry 3 --output "$output" "$url"
+}
+
+fetch "https://github.com/GrapheneCt/PVR_PSP2/archive/refs/tags/v${pvr_psp2_version}.zip" "$workdir/PVR_PSP2.zip"
+unzip -q "$workdir/PVR_PSP2.zip" -d "$workdir"
+cp -R "$workdir/PVR_PSP2-${pvr_psp2_version}/include/." "$stage/include/"
+sed -i -e 's/__drvkhrplatform_h_/__khrplatform_h_/' "$stage/include/KHR/khrplatform.h"
+
+fetch "https://github.com/GrapheneCt/PVR_PSP2/releases/download/v${pvr_psp2_version}/vitasdk_stubs.zip" "$workdir/vitasdk_stubs.zip"
+mkdir -p "$workdir/stubs"
+unzip -q "$workdir/vitasdk_stubs.zip" -d "$workdir/stubs"
+while IFS= read -r -d '' lib; do
+    cp "$lib" "$stage/lib/"
+done < <(find "$workdir/stubs" -type f -name '*.a' -print0)
+
+fetch "https://github.com/GrapheneCt/PVR_PSP2/releases/download/v${pvr_psp2_version}/PSVita_Release.zip" "$workdir/PSVita_Release.zip"
+mkdir -p "$workdir/runtime"
+unzip -q "$workdir/PSVita_Release.zip" -d "$workdir/runtime"
+while IFS= read -r -d '' suprx; do
+    case "$(basename "$suprx")" in
+        libGLESv1_CM.suprx|libpvr2d.suprx) continue ;;
+    esac
+    cp "$suprx" "$stage/share/sdl2/suprx/"
+done < <(find "$workdir/runtime" -type f -name '*.suprx' -print0)
+
+echo "[PVR] Installing into $VITASDK/arm-vita-eabi..."
+cp -R "$stage/." "$VITASDK/arm-vita-eabi/"
+
+echo "[PVR] PVR_PSP2 v${pvr_psp2_version} installed successfully."

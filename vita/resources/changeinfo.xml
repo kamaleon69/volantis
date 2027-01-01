@@ -1,0 +1,284 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<changeinfo>
+<changes app_ver="01.00"><![CDATA[
+## 1.0.0<br>
+<br>
+- Add the Borealis interface alongside Legacy<br>
+- Add FFmpeg-vita hardware decoding and direct GXM presentation<br>
+- Add 480p through 768p stream modes, automatic bitrate and in-stream display controls<br>
+- Add front and rear touch zones, gyroscope settings and configurable shortcuts<br>
+- Add legacy and modern virtual keyboards with selectable layouts<br>
+- Add Moonmic microphone forwarding, diagnostics and host monitor resolution control<br>
+- Add Japanese, Brazilian Portuguese and Traditional Chinese translations<br>
+- Resynchronize stale decoder output instead of accumulating playback delay<br>
+- Handle variable-size Opus frames and restore local audio playback<br>
+- Keep active touch zones separate from mouse and tablet input<br>
+- Migrate absolute mouse settings from earlier releases<br>
+- Reconnect the stream and restore controller state after application resume<br>
+- Use the same build scripts on Linux, WSL and Windows/MSYS2<br>
+- Install VitaSDK packages and the pinned FFmpeg-vita fork with `scripts/prepare/install_all.sh`<br>
+- Apply the Borealis Vita patch during CMake configuration<br>
+- Add keyboard and stream controls<br>
+- Correct keyboard overlays and focus<br>
+- Use one action path for front and rear touch zones<br>
+- Serialize device.ini access during discovery<br>
+- Replace global stream state with owned session state<br>
+- Preserve uppercase keyboard input<br>
+- Add decoder presentation modes<br>
+- Fence decoded frames before reusing their buffers<br>
+- Prefer next-frame presentation<br>
+- Compact stream frame statistics<br>
+- Reduce dropped log messages<br>
+- Support custom connection ports<br>
+- Use public protocol headers<br>
+- Simplify GitHub release metadata<br>
+- Normalize release note style<br>
+- Replace proprietary font assets<br>
+- Ignore dirty nested Borealis submodules<br>
+- Harden pull requests and verified releases<br>
+- Support selectable Legacy and Borealis frontends<br>
+- Add first-run frontend welcome<br>
+- Version Legacy independently in combined VPK<br>
+- Deploy noninteractive VPKs and validate dual-frontend packages<br>
+- Format sources and improve connection handling<br>
+- Harden authentication and server data handling<br>
+- Handle invalid data slices without exiting<br>
+- Clarify upstream setup and frontend documentation<br>
+- Guard session startup and automatic bitrate limits<br>
+- Reject invalid AES blocks and failed signatures<br>
+- Remove redundant comments and standardize diagnostic messages<br>
+- Correct Vita diagnostics and protect HTTP data<br>
+- Document credits and controller shortcuts<br>
+- Pin FFmpeg-vita to current decoder revision<br>
+- Clarify libuuid license<br>
+- Update mDNS discovery in Legacy and Borealis<br>
+- Validate PSVita on Windows and Linux<br>
+- Clarify network requirements and bitrate guidance<br>
+- Fix Vita CI on Windows and Linux<br>
+- Fetch submodules before release tests<br>
+- Consolidate release and build fixes<br>
+- Preserve prepared changelog baseline
+]]></changes>
+<changes app_ver="00.13"><![CDATA[
+## 0.13.2<br>
+<br>
+- Added optional PS button capture: double press opens the menu; single press is forwarded to Sunshine.<br>
+- Added independent touch-zone settings.<br>
+- Fixed front touch zones for L2/R2.<br>
+- Store host MAC addresses instead of querying them through ARP.<br>
+- Updated enet, inih and moonlight-common-c.<br>
+<br>
+## 0.13.1<br>
+<br>
+- Reset and restore button state when switching overlays and shortcuts to prevent phantom presses.<br>
+<br>
+## 0.13.0<br>
+<br>
+- Added DS4 Touchpad, Absolute Mouse and Tablet (Sunshine) touchscreen modes.<br>
+- Increased DS4 touchpad sensitivity.<br>
+- Added Wake-on-LAN to the host menu using the MAC address stored in `device.ini`.<br>
+- Added `tools/wol_sniffer.py` to inspect Wake-on-LAN packets.<br>
+- Allow L1+L2 and R1+R2 to remain held together when using touch or rear touch.<br>
+- Ignore mouse input in areas occupied by special-button overlays.
+]]></changes>
+<changes app_ver="00.12"><![CDATA[
+## 0.12.3<br>
+<br>
+- Select and create a configuration directory on ux0 or uma0, and log the selected path at startup.<br>
+- Create `moonlight.conf` in the selected directory.<br>
+- Prevent startup crashes caused by truncated configuration paths.<br>
+- Added a host menu to connect, force connect, rename, change IP or delete a host.<br>
+- Show the connection port beside the host IP.<br>
+- Show paired, online and pending-IP states in the host menu.<br>
+<br>
+## 0.12.2<br>
+<br>
+- Added shoulder-button swapping and Xbox/PlayStation gamepad layout selection.<br>
+- Restart host discovery after returning to the main menu.<br>
+- Keep shoulder-button swap and controller mapping settings synchronized.<br>
+- Save controller type changes and update touch-mode labels immediately.<br>
+- Wait for the discovery thread before enabling host selection.<br>
+<br>
+## 0.12.1<br>
+<br>
+- Added Sunshine multitouch and absolute mouse modes.<br>
+- Added two-finger right click and scrolling in absolute mouse mode.<br>
+- Keep physical gamepad controls active in both touch modes.
+]]></changes>
+<changes app_ver="00.11"><![CDATA[
+## 0.11.4<br>
+<br>
+- Show green, yellow and red indicators for online, pending-IP and offline hosts.<br>
+- Check host status with a background discovery thread and mDNS sniffer.<br>
+- Refresh hosts with TRIANGLE in the main menu and device search.<br>
+- Show old and new addresses before confirming an IP change.<br>
+- Refresh the menu only when host status changes or on request.<br>
+- Handle empty host fields in status checks.<br>
+- Translate device search and refresh messages to English.<br>
+<br>
+## 0.11.2<br>
+<br>
+- Added automatic pairing and experimental absolute touch controls.<br>
+- Added a floating virtual keyboard.<br>
+- Replaced legacy discovery code with a UDP mDNS sniffer.<br>
+- Added logs for device search and reconnection failures.<br>
+<br>
+## 0.11.0<br>
+<br>
+* The hold L to activate gyro feature has been removed and replaced with gyro reporting.<br>
+This means that the client will try to get Sunshine to emulate a DS5 controller and gyro will<br>
+be reported. This opens up full configurability with steam input. Note this only works on Windows<br>
+or on Linux with Pre-release versions of Sunshine as of 1/10/25. This could be different in the future.<br>
+* Video slicing added back<br>
+* Logging added to pairing for debug<br>
+* An icon to indicate when the double tap sprinting has been enabled has been added
+]]></changes>
+<changes app_ver="00.10"><![CDATA[
+## 0.10.1<br>
+* Fix pairing issue (Same one from v0.9.3)<br>
+<br>
+## 0.10.0<br>
+* Add double tap to sprint option<br>
+* Add motion controls<br>
+* Fork moonlight-common-c and enet
+]]></changes>
+<changes app_ver="00.09"><![CDATA[
+## 0.9.3<br>
+* Fix pairing issue (#231, 5494d93)<br>
+* Update latest moonlight-common-c & enet (902cbed)<br>
+* Update latest libgamestream (#232)<br>
+<br>
+## 0.9.2<br>
+* Fixed disconnects after stream is started (#222)<br>
+<br>
+## 0.9.1<br>
+* Support GFE 3.22 (2452e98)<br>
+<br>
+## 0.9.0<br>
+* Expose local audio setting to the end user (#173)<br>
+* Remember the currently connected address (7998108)<br>
+* Add a 21:9 resolution (1280x540) to Settings (f1eb931)<br>
+* Properly display stream in the correct display ratio, and place in the middle of the screen (14e3a2c)<br>
+* Since GFE will add blackbars to the stream even when a non-16:9 monitor is using 16:9 resolution,<br>
+    there is another option to use along the 21:9 resolution to only display the center 16:9 region (5b7a2cc)<br>
+* Detect supported resolutions (#193)<br>
+* Add new option to enable/disable of the vita vblank waiting (#197)
+]]></changes>
+<changes app_ver="00.08"><![CDATA[
+## 0.8.0<br>
+* Add new option for swapping O/X buttons (#168)<br>
+* Add new option for drawing FPS value (#167)<br>
+* Fix `RTSP message too long` (#164, fbe3d06)
+]]></changes>
+<changes app_ver="00.07"><![CDATA[
+## 0.7.0<br>
+* Support 960x540 resolution (#162, fc7e19c)<br>
+* Support GFE 3.20 (97a6a0b)
+]]></changes>
+<changes app_ver="00.06"><![CDATA[
+## 0.6.1<br>
+* Fix the stream delay issue (f791b3d); thanks @AlC4pwn to confirm fixing the bug<br>
+<br>
+## 0.6.0<br>
+* Update latest moonlight-common-c (cfadd84, ffe8c15)<br>
+* Update latest inih (a2e38bb)<br>
+* Fix invalid variable initializations<br>
+* Apply SPS changes of moonlight-embedded<br>
+* Use nerdfont instead VITA system font (7e2b682)<br>
+* Use vita2d instead direct framebuffer handling (70330e2)<br>
+* Implement poor network indicator (749aaaf)
+]]></changes>
+<changes app_ver="00.05"><![CDATA[
+## 0.5.0<br>
+* Support to discover stream server via mDNS (#143)<br>
+* Implement frame pacer (#147)<br>
+* Update latest enet & moonlight-common-c (904a5d1, 7f63f0d)
+]]></changes>
+<changes app_ver="00.04"><![CDATA[
+## 0.4.1<br>
+* Update latest moonlight-common-c (2c9d61c)<br>
+<br>
+## 0.4.0<br>
+* Sort app list alphabetically (#127)<br>
+* Improve special button settings (#130)<br>
+* Implement video cleanup for fixing connection issue (#131)
+]]></changes>
+<changes app_ver="00.03"><![CDATA[
+## 0.3.3<br>
+* Update latest moonlight-common-c (8e77710)<br>
+* Cherry pick upstream change about gamepad masking (933d700)<br>
+* Reduce mismatch between upstream (e2d7910, e3cad393)<br>
+<br>
+## 0.3.2<br>
+* New configure option about streaming optimization (d2c974a)<br>
+* Fix cannot use 960x544 resolution (653afa6)<br>
+<br>
+## 0.3.1<br>
+* Fix cannot connect with new devices (b838278)<br>
+<br>
+## 0.3.0<br>
+* Support GFE 3.11<br>
+* New configure option about reference frame invalidation (#89, #91)<br>
+* Fix unset resolution configure (#90)
+]]></changes>
+<changes app_ver="00.02"><![CDATA[
+## 0.2.0<br>
+* Support newer vitasdk (94988ab)<br>
+* Support forward error correction (f8631b5, 184bdbe)<br>
+* No more build uncompress binary (6fd22e7)
+]]></changes>
+<changes app_ver="00.01"><![CDATA[
+## 0.1.2<br>
+* Compress binary (#75)<br>
+* Support GFE 3.2 (#76)<br>
+<br>
+## 0.1.1<br>
+* Fix connection problem on the GFE 2.2.3 (#66)<br>
+* Improve logging datas (#67, #68)<br>
+* Support newer vitasdk (#70)<br>
+<br>
+## 0.1.0<br>
+* Add new option for store debugging log (#53)<br>
+* Fix crash at quit application (#54)<br>
+* Add livearea (#62)<br>
+* Add new option for mouse acceleration (#63)<br>
+* Cleanup codes. (#60)<br>
+* Now remove alpha mark. but still lower version :) (#64)
+]]></changes>
+<changes app_ver="00.00"><![CDATA[
+## alpha6<br>
+* Reimplement input & config process for the improve stability (#47)<br>
+* Fix little memory leaks (#47)<br>
+* Fix crash if have too many moonlight supporting games (#47)<br>
+* Fix crash at press circle button on the connect menu (#47)<br>
+* Fix bug about not detect device model (#50)<br>
+* Fix cannot use analog sticks on the VITA 2000 (#50)<br>
+* Change priority of input thread for the high bitrate connection (#50)<br>
+* Update mapping values & add new mapping file for the PSTV (#51)<br>
+<br>
+## alpha5<br>
+* Fix crash at first time (dcd1dc8)<br>
+* Improve input packet handle (#24)<br>
+* Change connection option (#26)<br>
+* Code cleanup for input handling (#27, #30, #31)<br>
+* Support L2/R2/L3/R3 Buttons on PSTV (#36)<br>
+* Update build toolchains & Fix connection problems under GFE 3.0 (#39)<br>
+<br>
+## alpha4<br>
+* Support GUI (#13)<br>
+* Support editing config file (#4)<br>
+* Support input mapping (#5)<br>
+* Add new config options for power saving (#6)<br>
+* Turn safe application (#7)<br>
+<br>
+## alpha3<br>
+* Support virtual button for L2/R2/L3/R3 using touchscreen (#1, #2)<br>
+* Support mouse move and click using touchscreen (#3)<br>
+<br>
+## alpha2<br>
+* Support custom settings; screen resolution, framerate and bitrate (d145403)<br>
+<br>
+## alpha1<br>
+* Initial release (04a7c1d)
+]]></changes>
+</changeinfo>

@@ -1,0 +1,191 @@
+#include "controller/RearTouchInput.hpp"
+
+#include <psp2/kernel/processmgr.h>
+#include <psp2/touch.h>
+#include <string.h>
+
+#include <algorithm>
+
+#include "Limelight.h"
+#include "controller/input_types.hpp"
+#include "controller/touch_zone_action.hpp"
+#include "utils/math_utils.hpp"
+#include "utils/vita_platform.hpp"
+
+namespace
+{
+constexpr float PANEL_WIDTH  = 960.0f;
+constexpr float PANEL_HEIGHT = 544.0f;
+constexpr float MAX_TOUCH_X  = 1919.0f;
+constexpr float MAX_TOUCH_Y  = 1087.0f;
+
+}
+
+RearTouchInputManager::RearTouchInputManager()
+{
+    // Default values
+    updateSettings(currentSettings);
+    setEnabled(true);
+}
+
+void RearTouchInputManager::recalcBounds()
+{
+    leftNorm   = moonlight::clampNormalized(static_cast<float>(currentSettings.left) / PANEL_WIDTH);
+    rightNorm  = moonlight::clampNormalized(1.0f - static_cast<float>(currentSettings.right) / PANEL_WIDTH);
+    topNorm    = moonlight::clampNormalized(static_cast<float>(currentSettings.top) / PANEL_HEIGHT);
+    bottomNorm = moonlight::clampNormalized(1.0f - static_cast<float>(currentSettings.bottom) / PANEL_HEIGHT);
+
+    if (leftNorm > rightNorm)
+    {
+        std::swap(leftNorm, rightNorm);
+    }
+    if (topNorm > bottomNorm)
+    {
+        std::swap(topNorm, bottomNorm);
+    }
+
+    const float width  = std::max(rightNorm - leftNorm, 0.02f);
+    const float height = std::max(bottomNorm - topNorm, 0.02f);
+
+    midX = leftNorm + width * 0.5f;
+    midY = topNorm + height * 0.5f;
+}
+
+void RearTouchInputManager::updateSettings(const RearTouchSettings& settings)
+{
+    currentSettings = settings;
+    enabled         = currentSettings.enabled;
+    recalcBounds();
+    lastZoneActive.fill(false);
+}
+
+void RearTouchInputManager::setEnabled(bool value)
+{
+    enabled                 = value;
+    currentSettings.enabled = value;
+    if (!enabled)
+    {
+        lastZoneActive.fill(false);
+    }
+}
+
+void RearTouchInputManager::setSwapShoulderButtons(bool value)
+{
+    if (swapShoulderButtons != value)
+    {
+        dropState();
+    }
+    swapShoulderButtons = value;
+}
+
+void RearTouchInputManager::process(GamepadState& state, bool isPstvModel)
+{
+    if (!enabled || isPstvModel)
+    {
+        return;
+    }
+
+    static uint64_t lastRearTouchPollUs = 0;
+    uint64_t nowUs                      = vita::monotonicMicroseconds();
+    // Poll rear touch at 125Hz to reduce CPU cost without noticeable latency.
+    if (lastRearTouchPollUs != 0 && (nowUs - lastRearTouchPollUs) < 8000)
+    {
+        // The caller rebuilds the pad state every frame, so zones that are still held
+        // must be reported again or the button would flicker between polls.
+        for (std::size_t i = 0; i < lastZoneActive.size(); ++i)
+        {
+            if (lastZoneActive[i])
+                controller::applyTouchZoneAction(true, true, getZoneAction(i), state);
+        }
+        return;
+    }
+    lastRearTouchPollUs = nowUs;
+
+    SceTouchData backData;
+    memset(&backData, 0, sizeof(SceTouchData));
+    sceTouchPeek(SCE_TOUCH_PORT_BACK, &backData, 1);
+
+    std::array<bool, 4> zoneActive { false, false, false, false };
+
+    for (int i = 0; i < backData.reportNum; ++i)
+    {
+        const SceTouchReport& report = backData.report[i];
+        const float x                = moonlight::clampNormalized(static_cast<float>(report.x) / MAX_TOUCH_X);
+        const float y                = moonlight::clampNormalized(static_cast<float>(report.y) / MAX_TOUCH_Y);
+
+        if (x < leftNorm || x > rightNorm || y < topNorm || y > bottomNorm)
+        {
+            continue;
+        }
+
+        const bool leftSide = x < midX;
+        const bool topSide  = y < midY;
+
+        if (leftSide && topSide)
+        {
+            zoneActive[0] = true;
+        }
+        else if (!leftSide && topSide)
+        {
+            zoneActive[1] = true;
+        }
+        else if (leftSide && !topSide)
+        {
+            zoneActive[2] = true;
+        }
+        else
+        {
+            zoneActive[3] = true;
+        }
+    }
+
+    for (std::size_t i = 0; i < zoneActive.size(); ++i)
+    {
+        const std::uint32_t actionCode = getZoneAction(i);
+        controller::applyTouchZoneAction(zoneActive[i], lastZoneActive[i], actionCode, state);
+        lastZoneActive[i] = zoneActive[i];
+    }
+}
+
+void RearTouchInputManager::dropState()
+{
+    GamepadState dummy {};
+    for (std::size_t i = 0; i < lastZoneActive.size(); ++i)
+    {
+        if (lastZoneActive[i])
+        {
+            const std::uint32_t actionCode = getZoneAction(i);
+            controller::applyTouchZoneAction(false, true, actionCode, dummy);
+        }
+    }
+    lastZoneActive.fill(false);
+}
+
+std::uint32_t RearTouchInputManager::getZoneAction(std::size_t index) const
+{
+    // While the shoulders act as triggers, the upper zones are L1/R1 and the lower ones L3/R3.
+    static const std::uint32_t swapActions[4] = {
+        controller::INPUT_TYPE_GAMEPAD | LB_FLAG,
+        controller::INPUT_TYPE_GAMEPAD | RB_FLAG,
+        controller::INPUT_TYPE_GAMEPAD | LS_CLK_FLAG,
+        controller::INPUT_TYPE_GAMEPAD | RS_CLK_FLAG
+    };
+    return swapShoulderButtons ? swapActions[index] : getActionForIndex(index);
+}
+
+std::uint32_t RearTouchInputManager::getActionForIndex(std::size_t index) const
+{
+    switch (index)
+    {
+        case 0:
+            return currentSettings.actionNorthWest;
+        case 1:
+            return currentSettings.actionNorthEast;
+        case 2:
+            return currentSettings.actionSouthWest;
+        case 3:
+            return currentSettings.actionSouthEast;
+        default:
+            return 0;
+    }
+}

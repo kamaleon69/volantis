@@ -1,0 +1,16 @@
+Volantis para PS Vita 1.1.0
+Fan-made · Unofficial version · Port by kamaleon69
+
+Software libre con licencia GPL-3.0 (ver LICENSE.txt).
+
+Basado en Moonlight Vita 1.0.0: https://github.com/xyzz/vita-moonlight
+  xyzz, d3m3vilurr, cgutman, AorsiniYT y colaboradores.
+Moonlight: https://github.com/moonlight-stream
+Borealis: natinusala, xfangfang y colaboradores (Apache-2.0).
+Letra de los títulos: Gelasio (SIL Open Font License 1.1).
+Iconos: Material Icons, Google (Apache-2.0).
+
+Certificados raíz: Mozilla, recopilados por certifi (MPL-2.0).
+El nombre es un guiño a la ciudad de las novelas de George R. R. Martin. Proyecto sin relación con el autor, HBO, Valve ni Sony.
+
+El código fuente completo está en https://github.com/kamaleon69/volantis

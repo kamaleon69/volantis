@@ -1,0 +1,12 @@
+<brls:Box width="auto" height="auto">
+    <brls:ScrollingFrame width="auto" height="auto" axis="column" alignItems="stretch" grow="1.0">
+        <brls:Box axis="column" paddingTop="28" paddingBottom="28" paddingLeft="90" paddingRight="90">
+            <brls:InputCell id="name_field" title="@i18n/volantis/edit/name" marginBottom="8" />
+            <brls:InputCell id="ip_field" title="@i18n/volantis/edit/home_address" marginBottom="8" />
+            <brls:InputCell id="external_field" title="@i18n/volantis/edit/away_address" marginBottom="8" />
+            <brls:Label text="@i18n/volantis/edit/away_hint" fontSize="19" textColor="#A9C8B7" marginBottom="12" />
+            <brls:InputNumericCell id="port_field" title="@i18n/volantis/edit/port" marginBottom="24" />
+            <brls:Button id="save_button" text="@i18n/volantis/edit/save" style="primary" />
+        </brls:Box>
+    </brls:ScrollingFrame>
+</brls:Box>

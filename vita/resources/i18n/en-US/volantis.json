@@ -1,0 +1,99 @@
+{
+    "home": {
+        "tagline": "Your PC games on the Vita",
+        "pc": "PC",
+        "previous_pc": "Previous PC",
+        "next_pc": "Next PC",
+        "play": "Play",
+        "wake": "Wake",
+        "more": "Options",
+        "searching": "Looking for your PC...",
+        "searching_hint": "One moment, trying at home and away.",
+        "at_home": "At home",
+        "away": "Away from home",
+        "at_home_hint": "Direct connection over your Wi-Fi. Ready to play.",
+        "away_hint": "Direct, encrypted connection to your PC. Ready to play.",
+        "busy_hint": "A game is open: you can pick up where you left off.",
+        "slow_hint": "The connection is slow: you may notice button delay.",
+        "off": "No answer",
+        "off_hint": "It may be off or asleep. At home, try waking it.",
+        "off_hint_no_external": "It may be off. To play away, connect once at home first.",
+        "wrong_pc_hint": "Another PC answers at that address. Check it in Options.",
+        "waking": "Waking the PC...",
+        "waking_hint": "It usually takes less than a minute.",
+        "wake_failed": "The signal could not be sent. Connect once at home to save the PC details.",
+        "controls": "Controls",
+        "controls_action": "Action",
+        "controls_classic": "Classic",
+        "controls_action_detail": "Action: L and R aim and shoot. Rear pad: L1 and R1 on top, L3 and R3 below.",
+        "controls_classic_detail": "Classic: L and R are L1 and R1. The rear pad follows your settings.",
+        "add": "Add PC",
+        "add_caption": "With a code",
+        "settings": "Settings",
+        "settings_caption": "Picture and controls",
+        "about": "About",
+        "about_caption": "Credits",
+        "welcome": "Connect your PC",
+        "step1": "1. Open Volantis on the PC and let it get ready.",
+        "step2": "2. Join the same Wi-Fi with the Vita and press Add PC.",
+        "step3": "3. Type on the PC the code shown here."
+    },
+    "apps": {
+        "locating": "Looking for your PC...",
+        "unreachable": "Your PC does not answer. Check that it is on and ready in Volantis.",
+        "choose": "Choose a game",
+        "not_paired": "This PC does not recognise your Vita. Maybe it was removed or something was reinstalled: use Add PC to connect them again.",
+        "some_game": "a game"
+    },
+    "edit": {
+        "home_address": "Home address",
+        "away_address": "Away address",
+        "away_hint": "Filled in when you connect at home. You can use your own domain.",
+        "away_invalid": "The away address is not valid",
+        "name": "Name",
+        "port": "Port",
+        "save": "Save",
+        "title": "PC details",
+        "no_changes": "Nothing changed"
+    },
+    "delay": {
+        "label": "Delay",
+        "waiting": "Measuring..."
+    },
+    "about": {
+        "name": "Volantis",
+        "what": "Play your own PC games on the Vita with a direct connection between the two.",
+        "based": "Based on Moonlight Vita 1.0.0: github.com/xyzz/vita-moonlight",
+        "people": "Thanks to xyzz, d3m3vilurr, cgutman, AorsiniYT and the Moonlight, Sunshine and Borealis projects.",
+        "licence": "Free software under the GPL-3.0 licence. Source: github.com/kamaleon69/volantis",
+        "notice": "Fan-made · Unofficial version · Port by kamaleon69"
+    },
+    "test": {
+        "away": "Away from home your PC answers in {} ms. The full speed test only works at home."
+    },
+    "default_pc": "My PC",
+    "add_page": {
+        "found": "PCs found on this Wi-Fi",
+        "searching": "Searching… Open Volantis on the PC if it does not show up",
+        "by_hand": "Not there? Type its address",
+        "address": "Address",
+        "name": "Name (optional)",
+        "connect": "Connect"
+    },
+    "steam": {
+        "menu": "Steam menu",
+        "quick": "Steam quick menu"
+    },
+    "update": {
+        "button": "Update",
+        "title": "There is a new version:",
+        "later": "Later",
+        "now": "Update",
+        "downloading": "Downloading",
+        "installing": "Checking and preparing...",
+        "failed": "The download failed. Your version is untouched, try again later."
+    },
+    "menu_hint": "Game menu:",
+    "closed_on_pc": "The game was closed on the PC",
+    "connection_lost": "The connection with the PC was lost"
+}

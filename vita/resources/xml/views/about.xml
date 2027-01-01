@@ -1,0 +1,13 @@
+<brls:Box width="auto" height="auto">
+    <brls:ScrollingFrame width="auto" height="auto" grow="1.0">
+        <brls:Box axis="column" paddingTop="28" paddingBottom="28" paddingLeft="90" paddingRight="90">
+            <brls:Image width="150" height="150" image="@res/img/volantis/emblema.png" marginBottom="16" alignSelf="center" />
+            <brls:Label text="@i18n/volantis/about/name" fontSize="34" textColor="#F1CD7A" horizontalAlign="center" marginBottom="10" />
+            <brls:Label text="@i18n/volantis/about/what" fontSize="22" horizontalAlign="center" marginBottom="22" />
+            <brls:Label text="@i18n/volantis/about/based" fontSize="20" textColor="#A9C8B7" horizontalAlign="center" marginBottom="10" />
+            <brls:Label text="@i18n/volantis/about/people" fontSize="20" textColor="#A9C8B7" horizontalAlign="center" marginBottom="10" />
+            <brls:Label text="@i18n/volantis/about/licence" fontSize="20" textColor="#A9C8B7" horizontalAlign="center" marginBottom="10" />
+            <brls:Label text="@i18n/volantis/about/notice" fontSize="18" textColor="#A9C8B7" horizontalAlign="center" focusable="true" hideHighlight="true" />
+        </brls:Box>
+    </brls:ScrollingFrame>
+</brls:Box>

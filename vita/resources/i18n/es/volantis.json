@@ -1,0 +1,99 @@
+{
+    "home": {
+        "tagline": "Tus juegos de PC en la Vita",
+        "pc": "PC",
+        "previous_pc": "PC anterior",
+        "next_pc": "PC siguiente",
+        "play": "Jugar",
+        "wake": "Despertar",
+        "more": "Opciones",
+        "searching": "Buscando tu PC...",
+        "searching_hint": "Un momento, lo busco en casa y fuera de ella.",
+        "at_home": "En casa",
+        "away": "Fuera de casa",
+        "at_home_hint": "Conexión directa por tu Wi-Fi. Listo para jugar.",
+        "away_hint": "Conexión directa y cifrada con tu PC. Listo para jugar.",
+        "busy_hint": "Hay un juego abierto: puedes seguir donde lo dejaste.",
+        "slow_hint": "La conexión va lenta: puede notarse retraso en los botones.",
+        "off": "No contesta",
+        "off_hint": "Puede estar apagado o suspendido. En casa, prueba a despertarlo.",
+        "off_hint_no_external": "Puede estar apagado. Para jugar fuera, conéctate antes una vez en casa.",
+        "wrong_pc_hint": "En esa dirección hay otro PC. Revísala en Opciones.",
+        "waking": "Despertando el PC...",
+        "waking_hint": "Suele tardar menos de un minuto. Te aviso aquí.",
+        "wake_failed": "No se pudo enviar la señal. Conéctate una vez en casa para guardar los datos del PC.",
+        "controls": "Mandos",
+        "controls_action": "Acción",
+        "controls_classic": "Clásicos",
+        "controls_action_detail": "Acción: L y R disparan y apuntan. Detrás, arriba L1 y R1; abajo L3 y R3.",
+        "controls_classic_detail": "Clásicos: L y R son L1 y R1. El panel trasero usa lo que elijas en Ajustes.",
+        "add": "Añadir PC",
+        "add_caption": "Con un código",
+        "settings": "Ajustes",
+        "settings_caption": "Imagen y mandos",
+        "about": "Acerca de",
+        "about_caption": "Créditos",
+        "welcome": "Conecta tu PC",
+        "step1": "1. Abre Volantis en el PC y deja que lo prepare.",
+        "step2": "2. Pon la Vita en el mismo Wi-Fi y pulsa Añadir PC.",
+        "step3": "3. Escribe en el PC el código que salga aquí."
+    },
+    "apps": {
+        "locating": "Buscando tu PC...",
+        "unreachable": "Tu PC no contesta. Comprueba que está encendido y con Volantis preparado.",
+        "choose": "Elige un juego",
+        "not_paired": "Este PC no reconoce tu Vita. Quizá la quitaste o reinstalaste algo: vuelve a Añadir PC para conectarlos de nuevo.",
+        "some_game": "un juego"
+    },
+    "edit": {
+        "home_address": "Dirección en casa",
+        "away_address": "Dirección fuera de casa",
+        "away_hint": "Se rellena sola al conectar en casa. Puedes poner tu dominio.",
+        "away_invalid": "La dirección de fuera no es válida",
+        "name": "Nombre",
+        "port": "Puerto",
+        "save": "Guardar",
+        "title": "Datos del PC",
+        "no_changes": "No has cambiado nada"
+    },
+    "delay": {
+        "label": "Retraso",
+        "waiting": "Midiendo..."
+    },
+    "about": {
+        "name": "Volantis",
+        "what": "Juega en la Vita a los juegos de tu propio PC, con conexión directa entre los dos.",
+        "based": "Basado en Moonlight Vita 1.0.0: github.com/xyzz/vita-moonlight",
+        "people": "Gracias a xyzz, d3m3vilurr, cgutman, AorsiniYT y a los proyectos Moonlight, Sunshine y Borealis.",
+        "licence": "Software libre con licencia GPL-3.0. Código: github.com/kamaleon69/volantis",
+        "notice": "Fan-made · Unofficial version · Port by kamaleon69"
+    },
+    "test": {
+        "away": "Fuera de casa tu PC responde en {} ms. La prueba de velocidad completa solo funciona en casa."
+    },
+    "default_pc": "Mi PC",
+    "add_page": {
+        "found": "PC encontrados en este Wi-Fi",
+        "searching": "Buscando… Abre Volantis en el PC si no aparece",
+        "by_hand": "¿No aparece? Escribe su dirección",
+        "address": "Dirección",
+        "name": "Nombre (opcional)",
+        "connect": "Conectar"
+    },
+    "steam": {
+        "menu": "Menú de Steam",
+        "quick": "Menú rápido de Steam"
+    },
+    "update": {
+        "button": "Actualizar",
+        "title": "Hay una versión nueva:",
+        "later": "Luego",
+        "now": "Actualizar",
+        "downloading": "Descargando",
+        "installing": "Comprobando y preparando...",
+        "failed": "No se pudo descargar. Tu versión sigue igual, inténtalo más tarde."
+    },
+    "menu_hint": "Menú del juego:",
+    "closed_on_pc": "El juego se ha cerrado en el PC",
+    "connection_lost": "Se ha perdido la conexión con el PC"
+}

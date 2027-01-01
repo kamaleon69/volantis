@@ -1,0 +1,60 @@
+{
+  "name": "volantis-pc",
+  "productName": "Volantis",
+  "version": "1.1.0",
+  "description": "Prepara tu PC para jugar desde la PS Vita",
+  "author": "kamaleon69",
+  "license": "GPL-3.0-only",
+  "main": "src/principal.js",
+  "scripts": {
+    "start": "electron .",
+    "test": "node --test pruebas/*.test.js",
+    "dist": "electron-builder --win --x64 --publish never"
+  },
+  "build": {
+    "appId": "vita.volantis.pc",
+    "files": [
+      "src/**/*",
+      "recursos/**/*",
+      "LICENSE.txt"
+    ],
+    "electronLanguages": [
+      "es",
+      "en-US"
+    ],
+    "extraMetadata": {
+      "main": "src/principal.js"
+    },
+    "win": {
+      "target": [
+        {
+          "target": "nsis",
+          "arch": [
+            "x64"
+          ]
+        }
+      ],
+      "icon": "recursos/icono.ico",
+      "signAndEditExecutable": true
+    },
+    "nsis": {
+      "oneClick": true,
+      "perMachine": false,
+      "artifactName": "Volantis-PC-${version}.exe",
+      "shortcutName": "Volantis",
+      "runAfterFinish": true,
+      "installerLanguages": [
+        "es_ES"
+      ],
+      "language": "3082",
+      "deleteAppDataOnUninstall": false,
+      "differentialPackage": false
+    },
+    "publish": null
+  },
+  "devDependencies": {
+    "electron": "^45.8.3",
+    "electron-builder": "^26.18.0",
+    "playwright-core": "^1.66.1"
+  }
+}
