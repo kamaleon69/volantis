@@ -5,7 +5,7 @@
             <brls:Box id="hosts_list" axis="column" marginBottom="14">
                 <brls:Box id="spinner_row" axis="row" alignItems="center" margin="8 0 8 0">
                     <brls:ProgressSpinner id="spinner" width="32" height="32" marginRight="14" />
-                    <brls:Label id="search_label" text="@i18n/volantis/add_page/searching" fontSize="20" textColor="#A9C8B7" />
+                    <brls:Label id="search_label" text="@i18n/volantis/add_page/searching" fontSize="20" textColor="#ECD5BF" />
                 </brls:Box>
             </brls:Box>
             <brls:Header title="@i18n/volantis/add_page/by_hand" marginBottom="10" />

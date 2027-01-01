@@ -85,6 +85,6 @@ void VitaStreamOverlayView::draw(NVGcontext* vg, float x, float y, float width, 
     nvgCircle(vg, pillX + 20.0f, pillY + pillHeight / 2, 6.0f);
     nvgFillColor(vg, levels[level]);
     nvgFill(vg);
-    nvgFillColor(vg, nvgRGB(0xf7, 0xef, 0xdc));
+    nvgFillColor(vg, nvgRGB(0xf7, 0xe9, 0xd7));
     nvgText(vg, pillX + 36.0f, pillY + pillHeight / 2, text.c_str(), nullptr);
 }

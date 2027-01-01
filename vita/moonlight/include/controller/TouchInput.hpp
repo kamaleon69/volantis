@@ -3,6 +3,7 @@
 #include <psp2/touch.h>
 #include <stdint.h>
 
+#include "controller/PcControls.hpp"
 #include "controller/touchscreen_modes.hpp"
 
 class TouchInputManager
@@ -13,6 +14,9 @@ class TouchInputManager
 
     void handleTouch(int touchscreenMode, int activeHeight = 544);
     void dropTouch(int touchscreenMode);
+    // While driving Windows, the gestures with three and four fingers and the zoom also work.
+    void setPcMode(bool enabled) { pcMode = enabled; }
+    bool isTouched() const { return touchData.reportNum > 0; }
     bool isModeSupportedByGamepad(int touchscreenMode, int gamepadType);
     bool setTouchMode(int newMode, int gamepadType);
 
@@ -40,21 +44,12 @@ class TouchInputManager
     bool trackpadTapToClick          = true;
     bool trackpadTwoFingerRightClick = true;
     bool trackpadTwoFingerScroll     = true;
-    bool trackpadInvertScroll        = false;
+    bool trackpadInvertScroll        = true ;
     bool trackpadMultiTouch          = true;
     int trackpadEdgeZone             = 15; // 0-50%
 
-    int trackpadState                   = 0;
-    int trackpadFingerCount             = 0;
-    uint64_t trackpadStateStartTime     = 0;
-    SceTouchReport trackpadInitialTouch = { 0 };
-    SceTouchReport trackpadSwipeStart   = { 0 };
-
-    struct
-    {
-        bool lastMouseDown;
-        int lastAbsX, lastAbsY;
-    } trackpadModeState;
+    pc::Touchpad touchpad;
+    bool pcMode = false;
 
     struct
     {
@@ -78,7 +73,7 @@ class TouchInputManager
         uint8_t prevFingerActive[10];
     } tabletState;
 
-    void handleTrackpad();
+    bool handleTrackpad();
     void handleDS4Touch();
     void handleMouseAbsolute(); // Mode 3: Absolute mouse
     void handleTabletTouch();
@@ -88,5 +83,8 @@ class TouchInputManager
     void resetAbsoluteState();
     void resetTabletState();
 };
+
+// Where the touchpad and the buttons send what they do on the PC.
+pc::Output& pcOutput();
 
 extern TouchInputManager* g_touchInput;

@@ -39,6 +39,9 @@ class ControllerInputManager
     // Presses, on the next polls, the gamepad buttons that open a Steam menu.
     void openSteamMenu(SteamMenu menu);
     void setInputEnabled(bool enabled);
+    // The console as mouse and keyboard of the PC, instead of as a gamepad.
+    void setPcMode(bool enabled);
+    bool isPcMode() const { return pcMode; }
     void setTouchscreenMode(int mode);
     bool setTouchscreenModeWithValidation(int newMode);
     bool setTouchscreenModeRuntime(int newMode);
@@ -58,6 +61,8 @@ class ControllerInputManager
     bool getSwapShoulderButtons() const { return swapShoulderButtons; }
 
     void setGamepadType(GamepadType type);
+    // Mode of the buttons (classic, action or made to measure) as saved in the settings.
+    void applyButtonSettings(const VideoSettings& settings);
 
     void setActiveKeyboard(IKeyboard* kb);
     IKeyboard* getActiveKeyboard() const { return activeKeyboard; }
@@ -76,6 +81,13 @@ class ControllerInputManager
     SteamMenu steamMenu       = SteamMenu::None;
     uint64_t steamMenuStartUs = 0;
     bool streamingActive = false;
+    bool pcMode          = false;
+    bool menuWithStart   = true; // The menu opens with SELECT + START
+    pc::Pad pcPad;
+    pc::MenuCombo menuCombo;
+
+    void readMenuCombo();
+    int touchModeInUse() const;
     bool inputDropped;
     bool touchSuppressed          = false;
     uint64_t touchSuppressUntilUs = 0;
@@ -100,6 +112,8 @@ class ControllerInputManager
     GamepadType currentGamepadType = GAMEPAD_TYPE_XBOX;
 
     bool swapShoulderButtons = false;
+    bool customButtons       = false;
+    std::array<std::uint32_t, 10> buttonMap {};
 
     struct ButtonMapping
     {

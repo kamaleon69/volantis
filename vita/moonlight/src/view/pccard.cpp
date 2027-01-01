@@ -48,8 +48,8 @@ PCCard::PCCard(const std::string& name, const std::string& imagePath, Shape shap
     this->setHeight(poster ? 318.0f : 150.0f);
     this->setPadding(0);
     this->setCornerRadius(16);
-    this->setBackgroundColor(nvgRGB(0x0a, 0x36, 0x26));
-    this->setBorderColor(nvgRGBA(0xf1, 0xcd, 0x7a, 90));
+    this->setBackgroundColor(nvgRGB(0x2a, 0x0e, 0x0e));
+    this->setBorderColor(nvgRGBA(0xf7, 0xe9, 0xd7, 70));
     this->setBorderThickness(1.5f);
 
     box = new brls::Box(brls::Axis::COLUMN);

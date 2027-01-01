@@ -35,7 +35,7 @@ struct ShortcutConfig
     ShortcutCombo pause;
     ShortcutCombo keyboard;
     std::vector<ShortcutEntry> customShortcuts;
-    int schemaVersion = 3;
+    int schemaVersion = 4;
 };
 
 struct ButtonOption

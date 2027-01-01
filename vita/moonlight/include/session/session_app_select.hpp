@@ -15,7 +15,8 @@
 class SessionAppSelect : public brls::Box
 {
   public:
-    SessionAppSelect(const std::string& hostName);
+    // With autoStart, the app of that name is opened as soon as it is found.
+    SessionAppSelect(const std::string& hostName, const std::string& autoStart = "");
     ~SessionAppSelect();
 
   private:
@@ -33,6 +34,7 @@ class SessionAppSelect : public brls::Box
     BRLS_BIND(brls::ProgressSpinner, loading_spinner, "loading_spinner");
 
     HostInfo host;
+    std::string autoStart;
     GridView* gridView             = nullptr;
     brls::ProgressSpinner* spinner = nullptr;
     bool sunshineReady             = false;

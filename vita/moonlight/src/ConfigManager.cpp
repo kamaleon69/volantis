@@ -431,12 +431,13 @@ VideoSettings ConfigManager::getVideoSettings() const
     settings.gamepad_type                 = static_cast<GamepadType>(parseInt(get("video", "gamepad_type", "0"), 0));
     settings.swap_shoulder_buttons        = get("video", "swap_shoulder_buttons", "true") == "true";
     settings.swap_interval                = parseInt(get("video", "swap_interval", "2"), 2);
+    settings.custom_buttons               = get("buttons", "custom", "false") == "true";
     // Trackpad Settings
     settings.trackpad_pointer_speed          = parseInt(get("trackpad", "pointer_speed", "100"), 100);
     settings.trackpad_dead_zone              = parseInt(get("trackpad", "dead_zone", "50"), 50);
     settings.trackpad_two_finger_right_click = get("trackpad", "two_finger_right_click", "true") == "true";
     settings.trackpad_two_finger_scroll      = get("trackpad", "two_finger_scroll", "true") == "true";
-    settings.trackpad_invert_scroll          = get("trackpad", "invert_scroll", "false") == "true";
+    settings.trackpad_invert_scroll          = get("trackpad", "natural_scroll", "true") == "true";
     settings.trackpad_multi_touch            = get("trackpad", "multi_touch", "true") == "true";
     settings.trackpad_edge_zone              = parseInt(get("trackpad", "edge_zone", "15"), 15);
 
@@ -476,6 +477,8 @@ VideoSettings ConfigManager::getVideoSettings() const
     settings.rear_touch.actionNorthEast = readUint("rear_touch", "action_ne", settings.rear_touch.actionNorthEast);
     settings.rear_touch.actionSouthWest = readUint("rear_touch", "action_sw", settings.rear_touch.actionSouthWest);
     settings.rear_touch.actionSouthEast = readUint("rear_touch", "action_se", settings.rear_touch.actionSouthEast);
+    for (std::size_t i = 0; i < settings.button_map.size(); ++i)
+        settings.button_map[i] = readUint("buttons", "control_" + std::to_string(i), settings.button_map[i]);
 
     // Front Touch Settings
     settings.enable_front_touchzones = get("front_touch", "enabled", "false") == "true";
@@ -553,12 +556,15 @@ void ConfigManager::setVideoSettings(const VideoSettings& settings)
     set("video", "gamepad_type", std::to_string(static_cast<int>(settings.gamepad_type)));
     set("video", "swap_shoulder_buttons", settings.swap_shoulder_buttons ? "true" : "false");
     set("video", "swap_interval", std::to_string(settings.swap_interval));
+    set("buttons", "custom", settings.custom_buttons ? "true" : "false");
+    for (std::size_t i = 0; i < settings.button_map.size(); ++i)
+        set("buttons", "control_" + std::to_string(i), std::to_string(settings.button_map[i]));
     // Trackpad Settings
     set("trackpad", "pointer_speed", std::to_string(settings.trackpad_pointer_speed));
     set("trackpad", "dead_zone", std::to_string(settings.trackpad_dead_zone));
     set("trackpad", "two_finger_right_click", settings.trackpad_two_finger_right_click ? "true" : "false");
     set("trackpad", "two_finger_scroll", settings.trackpad_two_finger_scroll ? "true" : "false");
-    set("trackpad", "invert_scroll", settings.trackpad_invert_scroll ? "true" : "false");
+    set("trackpad", "natural_scroll", settings.trackpad_invert_scroll ? "true" : "false");
     set("trackpad", "multi_touch", settings.trackpad_multi_touch ? "true" : "false");
     set("trackpad", "edge_zone", std::to_string(settings.trackpad_edge_zone));
 

@@ -414,7 +414,7 @@ bool GameStreamClient::beginPairing(const HostInfo& host, std::function<void(boo
     auto* spinner = new brls::ProgressSpinner(brls::ProgressSpinnerSize::LARGE);
     spinner->View::setSize(brls::Size(92, 92));
     auto* code = new volantis::TitleLabel("", 76);
-    code->setTextColor(nvgRGB(0xf1, 0xcd, 0x7a));
+    code->setTextColor(nvgRGB(0xf7, 0xe9, 0xd7));
     code->setVisibility(brls::Visibility::GONE);
     holder->addView(label);
     holder->addView(code);

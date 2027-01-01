@@ -146,15 +146,15 @@ void BaseOverlay::willAppear(bool resetState)
 
 void BaseOverlay::draw(NVGcontext* vg, float x, float y, float width, float height, brls::Style style, brls::FrameContext* ctx)
 {
-    const NVGcolor gold  = nvgRGB(0xf1, 0xcd, 0x7a);
-    const NVGcolor cream = nvgRGB(0xf7, 0xef, 0xdc);
+    const NVGcolor gold  = nvgRGB(0xf0, 0x66, 0x2f);
+    const NVGcolor cream = nvgRGB(0xf7, 0xe9, 0xd7);
     const int alpha      = static_cast<int>(panelAlpha * 255.0f);
 
     nvgBeginPath(vg);
     nvgRoundedRect(vg, panelX, panelY, panelW, panelH, 16.0f);
-    nvgFillPaint(vg, nvgLinearGradient(vg, panelX, panelY, panelX, panelY + panelH, nvgRGBA(0x0d, 0x4a, 0x32, alpha), nvgRGBA(0x04, 0x1a, 0x12, alpha)));
+    nvgFillPaint(vg, nvgLinearGradient(vg, panelX, panelY, panelX, panelY + panelH, nvgRGBA(0x2a, 0x0e, 0x0e, alpha), nvgRGBA(0x0e, 0x04, 0x06, alpha)));
     nvgFill(vg);
-    nvgStrokeColor(vg, nvgRGB(0xb8, 0x90, 0x3f));
+    nvgStrokeColor(vg, nvgRGBA(0xf7, 0xe9, 0xd7, 70));
     nvgStrokeWidth(vg, 2.0f);
     nvgStroke(vg);
 
@@ -168,7 +168,7 @@ void BaseOverlay::draw(NVGcontext* vg, float x, float y, float width, float heig
 
     float btnY = panelY + btnYStart;
     nvgFontSize(vg, 24.0f);
-    nvgFontFaceId(vg, 0);
+    nvgFontFaceId(vg, brls::Application::getDefaultFont());
     for (size_t i = 0; i < buttonLabels.size(); ++i)
     {
         const float btnX   = panelX + btnXOffset;
@@ -177,15 +177,15 @@ void BaseOverlay::draw(NVGcontext* vg, float x, float y, float width, float heig
         nvgBeginPath(vg);
         nvgRoundedRect(vg, btnX, btnY, btnW, btnH, 12.0f);
         if (focused)
-            nvgFillPaint(vg, nvgLinearGradient(vg, btnX, btnY, btnX, btnY + btnH, nvgRGB(0xfb, 0xe3, 0xa6), nvgRGB(0xd9, 0xa9, 0x4a)));
+            nvgFillPaint(vg, nvgLinearGradient(vg, btnX, btnY, btnX, btnY + btnH, nvgRGB(0xf7, 0xe9, 0xd7), nvgRGB(0xec, 0xd5, 0xbf)));
         else
-            nvgFillColor(vg, nvgRGBA(0x06, 0x24, 0x1a, 235));
+            nvgFillColor(vg, nvgRGBA(0x1a, 0x08, 0x09, 235));
         nvgFill(vg);
-        nvgStrokeColor(vg, nvgRGBA(0xf1, 0xcd, 0x7a, focused ? 255 : 80));
+        nvgStrokeColor(vg, nvgRGBA(0xf0, 0x66, 0x2f, focused ? 255 : 80));
         nvgStrokeWidth(vg, 1.5f);
         nvgStroke(vg);
 
-        nvgFillColor(vg, focused ? nvgRGB(0x2a, 0x1c, 0x05) : cream);
+        nvgFillColor(vg, focused ? nvgRGB(0x2a, 0x0e, 0x0e) : cream);
         nvgText(vg, btnX + 18, btnY + btnH / 2 + 8, buttonLabels[i].c_str(), nullptr);
 
         btnY += btnH + btnMargin;
@@ -194,8 +194,8 @@ void BaseOverlay::draw(NVGcontext* vg, float x, float y, float width, float heig
     if (!footerText.empty())
     {
         nvgFontSize(vg, 18.0f);
-        nvgFontFaceId(vg, 0);
-        nvgFillColor(vg, nvgRGB(0xa9, 0xc8, 0xb7));
+        nvgFontFaceId(vg, brls::Application::getDefaultFont());
+        nvgFillColor(vg, nvgRGB(0xec, 0xd5, 0xbf));
         nvgText(vg, panelX + btnXOffset, btnY + 20.0f, footerText.c_str(), nullptr);
     }
 

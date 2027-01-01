@@ -8,6 +8,8 @@
 
 #include "ConfigManager.hpp"
 #include "Limelight.h"
+#include "controller/input_types.hpp"
+#include "controller/shortcuts.hpp"
 #include "debug.hpp"
 
 TouchInputManager* g_touchInput = nullptr;
@@ -119,220 +121,62 @@ void TouchInputManager::handleTouch(int touchscreenMode, int activeHeight)
     lastTouchData = touchData;
 }
 
-void TouchInputManager::handleTrackpad()
+namespace
 {
-    // State machine for trackpad (based on original vita.c):
-    // - TAP: short contact without significant movement
-    // - SWIPE: movement beyond the configured dead zone
 
+// Sends to the PC what the touchpad and the buttons decide.
+class PcOutput final : public pc::Output
+{
+  public:
+    void move(int dx, int dy) override { LiSendMouseMoveEvent(static_cast<short>(dx), static_cast<short>(dy)); }
+    void button(int which, bool down) override
+    {
+        LiSendMouseButtonEvent(down ? BUTTON_ACTION_PRESS : BUTTON_ACTION_RELEASE, which);
+    }
+    void scroll(int up, int right) override
+    {
+        if (up)
+            LiSendHighResScrollEvent(static_cast<short>(up));
+        if (right)
+            LiSendHighResHScrollEvent(static_cast<short>(right));
+    }
+    void key(int vk, bool down) override { LiSendKeyboardEvent(static_cast<short>(vk), down ? KEY_ACTION_DOWN : KEY_ACTION_UP, 0); }
+    void openKeyboard() override { trigger_virtual_shortcut(controller::INPUT_SPECIAL_KEY_KEYBOARD); }
+};
+
+}
+
+pc::Output& pcOutput()
+{
+    static PcOutput output;
+    return output;
+}
+
+bool TouchInputManager::handleTrackpad()
+{
     // Settings are cached by setTrackpadSettings() to avoid disk access per frame.
-    int tapMoveThreshold     = trackpadDeadZone;
-    bool twoFingerRightClick = trackpadTwoFingerRightClick;
-    bool twoFingerScroll     = trackpadTwoFingerScroll;
-    bool invertScroll        = trackpadInvertScroll;
+    pc::TouchpadSettings settings;
+    settings.speed         = static_cast<float>(trackpadPointerSpeed) / 100.0f;
+    settings.deadZone      = static_cast<float>(trackpadDeadZone);
+    settings.rightClick    = trackpadTwoFingerRightClick;
+    settings.scroll        = trackpadTwoFingerScroll;
+    settings.naturalScroll = trackpadInvertScroll;
+    // Showing the desktop or changing window would be a nasty surprise in the middle of a game.
+    settings.gestures = trackpadMultiTouch && pcMode;
 
-    static const int TAP_MAX_DURATION_MS    = 250;
-    static const int CLICK_RELEASE_DELAY_MS = 100;
-
-    uint64_t now = sceKernelGetSystemTimeWide();
-
-    if (touchData.reportNum == 0)
+    pc::Finger fingers[SCE_TOUCH_MAX_REPORT];
+    for (unsigned i = 0; i < touchData.reportNum; ++i)
     {
-        if (trackpadState == 1)
-        { // If we were waiting for TAP/SWIPE and the last finger was raised
-            uint64_t elapsedMs     = (now - trackpadStateStartTime) / 1000;
-            SceTouchReport current = lastTouchData.reportNum > 0 ? lastTouchData.report[0] : trackpadInitialTouch;
-            int moveX              = 0;
-            int moveY              = 0;
-            int totalMovement      = 0;
-            if (trackpadFingerCount > 0)
-            {
-                moveX         = abs(current.x - trackpadInitialTouch.x);
-                moveY         = abs(current.y - trackpadInitialTouch.y);
-                totalMovement = moveX + moveY;
-            }
-            if (elapsedMs <= TAP_MAX_DURATION_MS && totalMovement <= tapMoveThreshold)
-            {
-                vita_log::debug("[TRACKPAD] TAP detected (release) with %d finger(s) (move=%d)", trackpadFingerCount, totalMovement);
-                if (trackpadFingerCount == 1)
-                {
-                    LiSendMouseButtonEvent(BUTTON_ACTION_PRESS, BUTTON_LEFT);
-                }
-                else if (trackpadFingerCount == 2 && twoFingerRightClick)
-                {
-                    LiSendMouseButtonEvent(BUTTON_ACTION_PRESS, BUTTON_RIGHT);
-                }
-                trackpadState          = 2;
-                trackpadStateStartTime = now;
-                return;
-            }
-            else
-            {
-                vita_log::debug("[TRACKPAD] Ignored touch (time=%llu ms, move=%d)", elapsedMs, totalMovement);
-            }
-        }
-        else if (trackpadState == 2)
-        { // SCREEN_TAP - we were on TAP waiting for timeout to drop
-            uint64_t elapsedMs = (now - trackpadStateStartTime) / 1000;
-            if (elapsedMs <= CLICK_RELEASE_DELAY_MS)
-            {
-                return;
-            }
-            if (trackpadFingerCount == 1)
-            {
-                LiSendMouseButtonEvent(BUTTON_ACTION_RELEASE, BUTTON_LEFT);
-            }
-            else if (trackpadFingerCount == 2 && twoFingerRightClick)
-            {
-                LiSendMouseButtonEvent(BUTTON_ACTION_RELEASE, BUTTON_RIGHT);
-            }
-            vita_log::debug("[TRACKPAD] TAP released");
-        }
-        trackpadState       = 0; // Return to NO_TOUCH
-        trackpadFingerCount = 0;
-        return;
+        const SceTouchReport& report = touchData.report[i];
+        fingers[i]                   = { report.id, static_cast<float>(report.x), static_cast<float>(report.y) };
     }
-
-    switch (trackpadState)
-    {
-        case 0: // NO_TOUCH - start of contact
-            if (touchData.reportNum > 0)
-            {
-                trackpadState          = 1; // ON_TOUCH
-                trackpadFingerCount    = touchData.reportNum;
-                trackpadStateStartTime = now;
-                trackpadInitialTouch   = touchData.report[0]; // Save initial position
-                vita_log::debug("[TRACKPAD] Touch start with %d finger(s)", trackpadFingerCount);
-            }
-            break;
-
-        case 1: // ON_TOUCH - waiting to determine if it is TAP or SWIPE
-        {
-            uint64_t elapsedMs = (now - trackpadStateStartTime) / 1000; // Convert to ms
-
-            SceTouchReport current = touchData.report[0];
-            int moveX              = abs(current.x - trackpadInitialTouch.x);
-            int moveY              = abs(current.y - trackpadInitialTouch.y);
-            int totalMovement      = moveX + moveY;
-
-            if (touchData.reportNum < trackpadFingerCount)
-            {
-                if (elapsedMs <= TAP_MAX_DURATION_MS && totalMovement <= tapMoveThreshold)
-                {
-                    vita_log::debug("[TRACKPAD] TAP detected with %d finger(s) (move=%d)", trackpadFingerCount, totalMovement);
-                    if (trackpadFingerCount == 1)
-                    {
-                        LiSendMouseButtonEvent(BUTTON_ACTION_PRESS, BUTTON_LEFT);
-                    }
-                    else if (trackpadFingerCount == 2 && twoFingerRightClick)
-                    {
-                        LiSendMouseButtonEvent(BUTTON_ACTION_PRESS, BUTTON_RIGHT);
-                    }
-                    trackpadState          = 2; // SCREEN_TAP
-                    trackpadStateStartTime = now; // Start timeout to release
-                }
-                else
-                {
-                    vita_log::error("[TRACKPAD] Invalid TAP (time=%llu ms, move=%d)", elapsedMs, totalMovement);
-                    trackpadState = 0;
-                }
-            }
-            else if (touchData.reportNum > trackpadFingerCount)
-            {
-                trackpadFingerCount = touchData.reportNum;
-            }
-            else if (totalMovement > tapMoveThreshold)
-            {
-                // Movement outside the dead zone starts relative pointer motion.
-                trackpadState = 4;
-                if (trackpadFingerCount == 1)
-                {
-                    float speedFactor = trackpadPointerSpeed / 100.0f;
-                    int deltaX        = (int)std::lround(((current.x - trackpadInitialTouch.x) / 2.0f) * speedFactor);
-                    int deltaY        = (int)std::lround(((current.y - trackpadInitialTouch.y) / 2.0f) * speedFactor);
-                    if (deltaX != 0 || deltaY != 0)
-                    {
-                        LiSendMouseMoveEvent(deltaX, deltaY);
-                    }
-                    trackpadSwipeStart = current;
-                }
-                else if (trackpadFingerCount == 2 && touchData.reportNum >= 2)
-                {
-                    trackpadSwipeStart   = current;
-                    trackpadSwipeStart.y = (touchData.report[0].y + touchData.report[1].y) / 2;
-                }
-                vita_log::debug("[TRACKPAD] SWIPE detected (time=%llu ms, move=%d)", elapsedMs, totalMovement);
-            }
-        }
-        break;
-
-        case 2: // SCREEN_TAP - waiting to release the button after the TAP
-        {
-            uint64_t elapsedMs = (now - trackpadStateStartTime) / 1000;
-            if (elapsedMs > CLICK_RELEASE_DELAY_MS)
-            {
-                if (trackpadFingerCount == 1)
-                {
-                    LiSendMouseButtonEvent(BUTTON_ACTION_RELEASE, BUTTON_LEFT);
-                }
-                else if (trackpadFingerCount == 2 && twoFingerRightClick)
-                {
-                    LiSendMouseButtonEvent(BUTTON_ACTION_RELEASE, BUTTON_RIGHT);
-                }
-                trackpadState = 0; // Return to NO_TOUCH
-                vita_log::debug("[TRACKPAD] TAP button released after timeout");
-            }
-        }
-        break;
-
-        case 4: // ON_SWIPE - drag WITHOUT pressing button
-        {
-            if (trackpadFingerCount == 1)
-            {
-                SceTouchReport report = touchData.report[0];
-                float baseDeltaX      = (report.x - trackpadSwipeStart.x) / 2.0f;
-                float baseDeltaY      = (report.y - trackpadSwipeStart.y) / 2.0f;
-                float speedFactor     = trackpadPointerSpeed / 100.0f;
-                int deltaX            = (int)std::lround(baseDeltaX * speedFactor);
-                int deltaY            = (int)std::lround(baseDeltaY * speedFactor);
-
-                if (deltaX != 0 || deltaY != 0)
-                {
-                    LiSendMouseMoveEvent(deltaX, deltaY);
-                }
-                trackpadSwipeStart = report;
-            }
-            else if (trackpadFingerCount == 2 && touchData.reportNum >= 2 && twoFingerScroll)
-            {
-                int avgY     = (touchData.report[0].y + touchData.report[1].y) / 2;
-                int lastAvgY = trackpadSwipeStart.y;
-                int deltaY   = (avgY - lastAvgY) / 2;
-
-                if (deltaY != 0)
-                {
-                    int scrollDelta = invertScroll ? deltaY : -deltaY;
-                    LiSendScrollEvent(scrollDelta);
-                    trackpadSwipeStart.y = avgY;
-                }
-            }
-        }
-        break;
-    }
+    touchpad.update(fingers, static_cast<int>(touchData.reportNum), sceKernelGetSystemTimeWide() / 1000, settings, pcOutput());
+    return touchData.reportNum > 0;
 }
 
 void TouchInputManager::resetTrackpadState()
 {
-    LiSendMouseButtonEvent(BUTTON_ACTION_RELEASE, BUTTON_LEFT);
-    LiSendMouseButtonEvent(BUTTON_ACTION_RELEASE, BUTTON_RIGHT);
-    LiSendMouseButtonEvent(BUTTON_ACTION_RELEASE, BUTTON_MIDDLE);
-
-    trackpadModeState.lastMouseDown = false;
-    trackpadModeState.lastAbsX      = -1;
-    trackpadModeState.lastAbsY      = -1;
-    trackpadState                   = 0;
-    trackpadFingerCount             = 0;
-
-    vita_log::debug("[TRACKPAD] State reset - all mouse buttons released");
+    touchpad.reset(pcOutput());
 }
 
 void TouchInputManager::handleDS4Touch()

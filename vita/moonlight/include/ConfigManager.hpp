@@ -4,6 +4,7 @@
     SPDX-License-Identifier: GPL-3.0-only
 */
 #pragma once
+#include <array>
 #include <cstdint>
 #include <functional>
 #include <map>
@@ -79,7 +80,7 @@ struct VideoSettings
     int trackpad_dead_zone               = 50; // 0-200px
     bool trackpad_two_finger_right_click = true;
     bool trackpad_two_finger_scroll      = true;
-    bool trackpad_invert_scroll          = false;
+    bool trackpad_invert_scroll          = true; // The page follows the fingers
     bool trackpad_multi_touch            = true;
     int trackpad_edge_zone               = 15; // 0-50%
 
@@ -89,6 +90,10 @@ struct VideoSettings
     GamepadType gamepad_type = GAMEPAD_TYPE_XBOX;
 
     bool swap_shoulder_buttons = true;
+
+    // «A mi gusto»: what each control sends. L, R, the four rear zones (NW, NE, SW, SE), cross, circle, square, triangle.
+    bool custom_buttons                      = false;
+    std::array<std::uint32_t, 10> button_map = controller::DEFAULT_BUTTON_MAP;
 
     // Immediate, VBlank, or next-frame presentation.
     int swap_interval = 2;

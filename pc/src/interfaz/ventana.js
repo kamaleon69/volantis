@@ -37,10 +37,17 @@ const detalle = {
   fuera: () => listo.fuera() ? 'Preparado' : 'Opcional',
 };
 
+// Un campo con su botón, para poner nombre a cada aparato.
+function apodo(actual, etiqueta, guardar, hecho) {
+  const campo = crear('input', { value: actual, maxLength: 30, 'aria-label': etiqueta, spellcheck: false });
+  return crear('span', { clase: 'fila' }, campo, boton('Guardar', () => hacer(() => guardar(campo.value), hecho)));
+}
+
 const vistas = {
   preparar() {
     if (estado.sunshine === 'listo') {
       const hijos = [crear('h2', {}, 'Tu PC está preparado'), p(['Nombre: ', crear('b', {}, estado.nombrePc || 'PC'), '. Dirección en casa: ', crear('code', {}, estado.red?.ip || 'sin red')])];
+      hijos.push(crear('div', { clase: 'fila' }, 'Apodo de este PC', apodo(estado.nombrePc || '', 'Apodo de este PC', (t) => volantis.ponerNombrePc(t), 'Apodo guardado. Así saldrá al añadirlo en la Vita.')));
       if (estado.faltaMando) hijos.push(crear('div', { clase: 'caja' }, crear('p', {}, crear('span', { clase: 'punto regular' }), 'Falta el mando virtual, que es lo que recibe los botones de la Vita.'), crear('div', { clase: 'fila', style: '' }, boton('Instalar el mando', () => hacer(() => volantis.mando(), 'Mando instalado. Si no responde, reinicia el PC.'), 'oro'))));
       hijos.push(crear('div', { clase: 'caja' }, crear('p', {}, crear('span', { clase: `punto ${estado.red?.wifi ? 'regular' : 'bien'}` }), estado.red?.wifi ? 'El PC va por Wi-Fi. Con cable al router los botones responden antes.' : 'El PC va por cable: es lo mejor para que los botones respondan rápido.')));
       const arranque = crear('input', { type: 'checkbox', onchange: (e) => volantis.arranque(e.target.checked).catch((x) => aviso(x.message)) });
@@ -60,7 +67,7 @@ const vistas = {
   vita() {
     if (estado.sunshine !== 'listo') return primeroPreparar();
     const hijos = [crear('h2', {}, 'Conecta tu Vita')];
-    for (const c of estado.consolas) hijos.push(crear('div', { clase: 'caja fila' }, crear('span', {}, crear('span', { clase: 'punto bien' }), c.nombre), boton('Quitar', () => { if (confirm(`¿Quitar ${c.nombre}? Habrá que conectarla de nuevo para jugar.`)) hacer(() => volantis.quitarConsola(c.id), 'Vita quitada'); })));
+    for (const c of estado.consolas) hijos.push(crear('div', { clase: 'caja fila' }, crear('span', {}, crear('span', { clase: 'punto bien' }), c.nombre), apodo(c.nombre, `Apodo de ${c.nombre}`, (t) => volantis.ponerApodo(c.id, t), 'Apodo guardado'), boton('Quitar', () => { if (confirm(`¿Quitar ${c.nombre}? Habrá que conectarla de nuevo para jugar.`)) hacer(() => volantis.quitarConsola(c.id), 'Vita quitada'); })));
     hijos.push(crear('ol', { clase: 'texto' }, crear('li', {}, 'En la Vita, abre Volantis y pulsa Añadir PC.'), crear('li', {}, 'Elige este PC en la lista. Si no sale, escribe la dirección ', crear('code', {}, estado.red?.ip || 'sin red'), '.'), crear('li', {}, 'Escribe aquí el código de cuatro cifras que aparece en la Vita.')));
     const casillas = [0, 1, 2, 3].map((n) => crear('input', { inputMode: 'numeric', maxLength: 1, autocomplete: 'off', 'aria-label': `Cifra ${n + 1}` }));
     const enviar = async () => {
@@ -110,7 +117,7 @@ const vistas = {
     if (modos.some((m) => m.clave === 'steam')) hijos.push(crear('details', { clase: 'caja' }, crear('summary', {}, 'Modo Steam: cómo sacarle partido en la Vita'), crear('ul', { clase: 'texto' },
       crear('li', {}, 'Abre Steam en el PC e inicia sesión una vez. Después ya puedes entrar desde la Vita.'),
       crear('li', {}, 'Si la letra se ve pequeña, súbela en los ajustes de Steam, en Accesibilidad.'),
-      crear('li', {}, 'Durante la partida, pulsa START + L + R: ahí están el menú de Steam y su menú rápido, como los botones de la Steam Deck.'),
+      crear('li', {}, 'Durante la partida, pulsa SELECT + START: ahí están el menú de Steam y su menú rápido, como los botones de la Steam Deck.'),
       crear('li', {}, 'Para ver aquí los juegos de otras tiendas, en Steam usa «Juegos» y «Añadir un producto que no es de Steam».'))));
     if (encontrados.some((j) => j.destacado)) hijos.push(crear('details', { clase: 'caja' }, crear('summary', {}, 'Cyberpunk 2077: cómo dejarlo para la Vita'), crear('ul', { clase: 'texto' },
       crear('li', {}, 'Vídeo: sin sincronización vertical y con un máximo de 60 FPS.'),

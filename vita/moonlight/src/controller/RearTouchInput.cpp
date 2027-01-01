@@ -78,6 +78,13 @@ void RearTouchInputManager::setSwapShoulderButtons(bool value)
     swapShoulderButtons = value;
 }
 
+void RearTouchInputManager::setCustom(bool value, const std::array<std::uint32_t, 4>& actions)
+{
+    dropState();
+    custom        = value;
+    customActions = actions;
+}
+
 void RearTouchInputManager::process(GamepadState& state, bool isPstvModel)
 {
     if (!enabled || isPstvModel)
@@ -170,6 +177,8 @@ std::uint32_t RearTouchInputManager::getZoneAction(std::size_t index) const
         controller::INPUT_TYPE_GAMEPAD | LS_CLK_FLAG,
         controller::INPUT_TYPE_GAMEPAD | RS_CLK_FLAG
     };
+    if (custom)
+        return customActions[index];
     return swapShoulderButtons ? swapActions[index] : getActionForIndex(index);
 }
 

@@ -17,6 +17,8 @@ class RearTouchInputManager
     bool isEnabled() const { return enabled; }
 
     void setSwapShoulderButtons(bool enabled);
+    // «A mi gusto»: the four zones send these instead.
+    void setCustom(bool enabled, const std::array<std::uint32_t, 4>& actions);
 
     void process(GamepadState& state, bool isPstvModel);
     void dropState();
@@ -27,6 +29,8 @@ class RearTouchInputManager
     RearTouchSettings currentSettings {};
     bool enabled             = true;
     bool swapShoulderButtons = false;
+    bool custom              = false;
+    std::array<std::uint32_t, 4> customActions {};
 
     std::array<bool, 4> lastZoneActive { false, false, false, false };
 

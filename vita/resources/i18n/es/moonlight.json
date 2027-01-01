@@ -305,7 +305,7 @@
         "save_shortcut_title": "Guardar cambios",
         "save_shortcut_detail": "Aplica la configuración de este atajo",
         "reset_defaults_title": "Restaurar valores predeterminados",
-        "reset_defaults_detail": "Pausa: START + L1 + R1 | Teclado: START + LEFT",
+        "reset_defaults_detail": "Pausa: SELECT + START | Teclado: START + LEFT",
         "notify_saved": "Atajo guardado",
         "notify_invalid_combo": "Selecciona al menos un botón",
         "notify_defaults_restored": "Atajos predeterminados restaurados",

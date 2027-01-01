@@ -1,5 +1,5 @@
 <brls:AppletFrame
     headerHidden="true"
-    footerHidden="false">
+    footerHidden="true">
     <HomeView />
 </brls:AppletFrame>

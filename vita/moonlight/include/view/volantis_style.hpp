@@ -6,53 +6,28 @@
 #pragma once
 
 #include <borealis.hpp>
-#include <functional>
 #include <string>
 
-// Look of the app: card table green, old gold and cream.
+// Look of the app, «Noche roja»: old engravings, night red when the PC is awake and ice when it sleeps.
 namespace volantis
 {
 
+inline const NVGcolor CREAM = nvgRGB(0xf7, 0xe9, 0xd7);
+inline const NVGcolor SAND  = nvgRGB(0xec, 0xd5, 0xbf);
+inline const NVGcolor EMBER = nvgRGB(0xf0, 0x66, 0x2f);
+inline const NVGcolor ICE   = nvgRGB(0xa8, 0xd4, 0xe6);
+inline const NVGcolor NIGHT = nvgRGB(0x0e, 0x04, 0x06);
+
 void applyTheme();
 int titleFont();
-void paintTable(NVGcontext* vg, float x, float y, float width, float height);
-void paintPanel(NVGcontext* vg, float x, float y, float width, float height, float radius);
+// Picture from the resources, loaded once and kept.
+int picture(NVGcontext* vg, const std::string& name);
 
 // Label set in the title typeface.
 class TitleLabel : public brls::Label
 {
   public:
     TitleLabel(const std::string& text, float size);
-};
-
-enum class ButtonLook
-{
-    Gold,
-    Quiet,
-};
-
-class ActionButton : public brls::Box
-{
-  public:
-    ActionButton(const std::string& icon, const std::string& text, ButtonLook look, std::function<void()> action);
-    void setText(const std::string& text);
-    void draw(NVGcontext* vg, float x, float y, float width, float height, brls::Style style, brls::FrameContext* ctx) override;
-
-  private:
-    brls::Label* label;
-    ButtonLook look;
-};
-
-// Wide button with a caption below the title, used at the bottom of the home screen.
-class TileButton : public brls::Box
-{
-  public:
-    TileButton(const std::string& icon, const std::string& title, const std::string& caption, std::function<void()> action);
-    void setCaption(const std::string& caption);
-    void draw(NVGcontext* vg, float x, float y, float width, float height, brls::Style style, brls::FrameContext* ctx) override;
-
-  private:
-    brls::Label* caption;
 };
 
 }

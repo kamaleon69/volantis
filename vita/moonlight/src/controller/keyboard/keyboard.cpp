@@ -1549,7 +1549,7 @@ void KeyboardOverlay::draw(NVGcontext* vg, float x, float y, float width, float 
             }
             else
             {
-                bg = nvgRGBA(0x0b, 0x33, 0x25, (int)(this->localPanelAlpha * 255));
+                bg = nvgRGBA(0x2a, 0x0e, 0x0e, (int)(this->localPanelAlpha * 255));
             }
             nvgFillColor(vg, bg);
             nvgFill(vg);

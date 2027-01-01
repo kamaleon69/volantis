@@ -423,8 +423,8 @@ bool parseShortcutAction(const std::string& text, ShortcutAction& outAction)
 ShortcutConfig defaultShortcutConfig()
 {
     ShortcutConfig config;
-    config.schemaVersion    = 3;
-    config.pause.buttons    = { SCE_CTRL_START, SCE_CTRL_L1, SCE_CTRL_R1 };
+    config.schemaVersion    = 4;
+    config.pause.buttons    = { SCE_CTRL_SELECT, SCE_CTRL_START, 0 };
     config.keyboard.buttons = { SCE_CTRL_START, SCE_CTRL_LEFT, 0 };
     config.customShortcuts.clear();
     return config;
@@ -450,6 +450,18 @@ bool ShortcutConfigStore::load(ShortcutConfig& outConfig) const
 
     normalizeCombo(outConfig.pause);
     normalizeCombo(outConfig.keyboard);
+
+    // Up to 1.1.0 the menu opened with START + L + R. Any other choice is the player's own.
+    if (parseResult == 0 && outConfig.schemaVersion < 4)
+    {
+        std::uint32_t pause = 0;
+        for (std::uint32_t button : outConfig.pause.buttons)
+            pause |= button;
+        if (pause == (SCE_CTRL_START | SCE_CTRL_L1 | SCE_CTRL_R1))
+            outConfig.pause = defaultShortcutConfig().pause;
+        outConfig.schemaVersion = 4;
+        save(outConfig);
+    }
 
     for (auto& entry : outConfig.customShortcuts)
     {

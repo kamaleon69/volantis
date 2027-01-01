@@ -10,8 +10,8 @@
     paddingLeft="30">
 
     <!-- Título y subtítulo -->
-    <brls:Label id="app_select_title" fontSize="32" textColor="#F1CD7A" marginBottom="5" />
-    <brls:Label id="app_select_subtitle" fontSize="22" textColor="#A9C8B7" marginBottom="20" />
+    <brls:Label id="app_select_title" fontSize="32" textColor="#F7E9D7" marginBottom="5" />
+    <brls:Label id="app_select_subtitle" fontSize="22" textColor="#ECD5BF" marginBottom="20" />
 
     <!-- Contenedor principal para la cuadrícula -->
     <brls:Box id="app_grid_container" grow="1.0" axis="column" alignItems="stretch">

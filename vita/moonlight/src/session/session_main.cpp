@@ -65,7 +65,7 @@ SessionMainView::SessionMainView(const HostInfo& host, const RemoteAppInfo& app,
     // Notify server of gamepad type saved in config
     VitaSession::notifyGamepadType();
 
-    // Register the pause shortcut with ControllerInputManager (START+L+R)
+    // Register the pause shortcut with ControllerInputManager (SELECT+START)
     // Avoid opening multiple overlays by holding down the combination.
     g_controllerInput->setPauseCallback([this]()
         {
@@ -127,6 +127,8 @@ SessionMainView::SessionMainView(const HostInfo& host, const RemoteAppInfo& app,
     setKeepAwakeWhileStreaming(videoSettings.keep_awake_while_streaming);
 
     g_controllerInput->setTouchscreenMode(videoSettings.touchscreen_mode);
+    // On the desktop there is no game to play with a gamepad. The names are the ones the PC app and Sunshine use.
+    g_controllerInput->setPcMode(this->app.name == "Escritorio del PC" || this->app.name == "Desktop" || this->app.name == "Low Res Desktop");
 
     if (!overlayStatsView)
     {

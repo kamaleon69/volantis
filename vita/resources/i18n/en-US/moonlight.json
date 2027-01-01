@@ -305,7 +305,7 @@
             "save_shortcut_title": "Save changes",
             "save_shortcut_detail": "Apply this shortcut configuration",
             "reset_defaults_title": "Restore defaults",
-            "reset_defaults_detail": "Pause: START + L1 + R1 | Keyboard: START + LEFT",
+            "reset_defaults_detail": "Pause: SELECT + START | Keyboard: START + LEFT",
             "notify_saved": "Shortcut saved",
             "notify_invalid_combo": "Select at least one button",
             "notify_defaults_restored": "Shortcut defaults restored",

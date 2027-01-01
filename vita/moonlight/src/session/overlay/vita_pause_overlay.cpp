@@ -190,6 +190,7 @@ VitaPauseOverlay::VitaPauseOverlay(std::function<void()> onClose, const HostInfo
         brls::getStr("moonlight/tabs/settings"),
         // Option to open keyboard overlay
         brls::getStr("moonlight/session/pause/keyboard"),
+        brls::getStr(g_controllerInput && g_controllerInput->isPcMode() ? "volantis/pc_mode/gamepad" : "volantis/pc_mode/pc"),
         brls::getStr("volantis/steam/menu"),
         brls::getStr("volantis/steam/quick"),
         brls::getStr("moonlight/session/pause/disconnect"),
@@ -222,16 +223,25 @@ VitaPauseOverlay::VitaPauseOverlay(std::function<void()> onClose, const HostInfo
                     open_configured_keyboard();
                 }
                 break;
-            case 3: // Steam menu
-            case 4: // Steam quick access
+            case 3: // Mouse and keyboard, or gamepad
+                if (g_controllerInput)
+                {
+                    const bool pcMode = !g_controllerInput->isPcMode();
+                    g_controllerInput->setPcMode(pcMode);
+                    brls::Application::notify(brls::getStr(pcMode ? "volantis/pc_mode/pc_hint" : "volantis/pc_mode/gamepad_hint"));
+                }
+                this->resume();
+                break;
+            case 4: // Steam menu
+            case 5: // Steam quick access
                 this->resume();
                 if (g_controllerInput)
-                    g_controllerInput->openSteamMenu(index == 3 ? SteamMenu::Main : SteamMenu::Quick);
+                    g_controllerInput->openSteamMenu(index == 4 ? SteamMenu::Main : SteamMenu::Quick);
                 break;
-            case 5: // Disconnect
+            case 6: // Disconnect
                 this->disconnect();
                 break;
-            case 6: // Close App
+            case 7: // Close App
                 this->closeApp();
                 break;
         } });

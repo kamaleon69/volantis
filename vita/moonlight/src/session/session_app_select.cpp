@@ -64,9 +64,10 @@ void SessionAppSelect::restoreGridViewAndInputs(brls::Visibility prevGridVis)
 
 using namespace brls::literals;
 
-SessionAppSelect::SessionAppSelect(const std::string& hostName)
+SessionAppSelect::SessionAppSelect(const std::string& hostName, const std::string& autoStart)
     : brls::Box(brls::Axis::COLUMN)
     , host()
+    , autoStart(autoStart)
 {
     this->isAlive = std::make_shared<std::atomic<bool>>(true);
     vita_log::info("View: SessionAppSelect for host: %s", hostName.c_str());
@@ -117,7 +118,7 @@ SessionAppSelect::SessionAppSelect(const std::string& hostName)
         brls::sync([this, hostCopy, away, isAliveCopy]() {
             if (!isAliveCopy->load(std::memory_order_acquire)) return;
             this->host = hostCopy;
-            app_select_subtitle->setText(brls::getStr(away ? "volantis/home/away" : "volantis/home/at_home"));
+            app_select_subtitle->setText(brls::getStr(away ? "volantis/apps/away" : "volantis/apps/at_home"));
         });
         // Games may have been added on the PC since the last visit.
         GameStreamClient::instance().forgetAppList(hostCopy.ip);
@@ -134,7 +135,16 @@ SessionAppSelect::SessionAppSelect(const std::string& hostName)
 
         RemoteAppInfo running;
         bool active = GameStreamClient::instance().probeActiveSession(hostCopy, running);
-        if (active) {
+        if (active && !this->autoStart.empty() && isAliveCopy->load(std::memory_order_acquire) && running.name == this->autoStart) {
+            // Asked for the game that is already open: straight back into it.
+            brls::sync([this, running, isAliveCopy]() {
+                if (!isAliveCopy->load(std::memory_order_acquire)) return;
+                this->autoStart.clear();
+                spinner->setVisibility(brls::Visibility::GONE);
+                this->AppSelected(running, true);
+                this->populateAppList();
+            });
+        } else if (active) {
             brls::sync([this, running, hostCopy, isAliveCopy]() {
                 if (!isAliveCopy->load(std::memory_order_acquire)) return;
                 if (this->gridView && this->gridView->getVisibility() != brls::Visibility::VISIBLE) {
@@ -358,6 +368,16 @@ void SessionAppSelect::populateAppList()
                 });
                 gridView->setVisibility(brls::Visibility::VISIBLE);
 
+                // Opened from an arch of the home screen: the game starts by itself, once.
+                const std::string wanted = this->autoStart;
+                this->autoStart.clear();
+                for (const auto& app : apps) {
+                    if (!wanted.empty() && app.name == wanted) {
+                        this->AppSelected(app);
+                        break;
+                    }
+                }
+
                 // Start downloading missing icons asynchronously in a single background thread
                 if (!appsToDownload.empty()) {
                     std::string hostIp = this->host.ip;
@@ -420,6 +440,12 @@ void SessionAppSelect::AppSelected(const RemoteAppInfo& app, bool forceStart)
     vita_log::info("App seleccionada: %s (ID: %s)", app.name.c_str(), app.id.c_str());
 
     ConfigManager configManager;
+    // The home screen offers the last game played.
+    if (app.name != "Modo Steam" && app.name != "Escritorio del PC" && app.name != "Desktop" && configManager.load())
+    {
+        configManager.set("general", "last_game", app.name);
+        configManager.save();
+    }
     if (!configManager.load())
     {
         vita_log::warning("[SessionAppSelect] Could not load settings; using defaults");

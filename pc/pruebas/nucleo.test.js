@@ -49,6 +49,14 @@ test('todos los juegos: pone los nuevos y retira solo los suyos', async () => {
   await v.repasarJuegos(gog('B')); assert.deepEqual(nombres(), ['B', 'Escritorio del PC', 'Mi ISO']);
   await v.ponerTodos(false); await v.repasarJuegos(gog('C')); assert.deepEqual(nombres(), ['B', 'Escritorio del PC', 'Mi ISO']);
 });
+test('apodos del PC y de cada aparato', async () => {
+  const { Volantis } = require('../src/nucleo/volantis');
+  const datos = {}; const v = new Volantis({ almacen: { leer: (k) => datos[k], guardar: (k, x) => { datos[k] = x; } }, windows: {} });
+  let puesto = null; v.sunshine = { guardarAjustes: async (a) => { puesto = a; return true; }, reiniciar: async () => true };
+  await v.ponerNombrePc('  PC de <camaleón> '); assert.deepEqual(puesto, { sunshine_name: 'PC de camaleón' });
+  v.ponerApodo('abc', 'Mi Vita'); assert.deepEqual(datos.apodos, { abc: 'Mi Vita' });
+  assert.throws(() => v.ponerApodo('abc', '   ')); await assert.rejects(v.ponerNombrePc('x'.repeat(31)));
+});
 test('juegos añadidos a mano', () => {
   const d = (x) => juegos.paraSunshine(juegos.deArchivo({ nombre: 'Mi juego', ...x }));
   assert.equal(d({ programa: 'D:\\J\\a b.exe' }).cmd, '"D:\\J\\a b.exe"'); assert.equal(d({ programa: 'D:\\J\\a.exe' })['working-dir'], 'D:\\J');

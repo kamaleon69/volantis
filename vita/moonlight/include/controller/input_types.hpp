@@ -1,5 +1,6 @@
 #pragma once
 
+#include <array>
 #include <cstdint>
 
 namespace controller
@@ -30,5 +31,14 @@ inline constexpr std::uint32_t MOUSE_BUTTON_MIDDLE = 0x02;
 inline constexpr std::uint32_t MOUSE_BUTTON_RIGHT  = 0x03;
 inline constexpr std::uint32_t MOUSE_BUTTON_X1     = 0x04;
 inline constexpr std::uint32_t MOUSE_BUTTON_X2     = 0x05;
+
+// Factory values of «A mi gusto»: L and R as triggers, L1 R1 L3 R3 behind, and A B X Y.
+inline constexpr std::array<std::uint32_t, 10> DEFAULT_BUTTON_MAP = {
+    INPUT_TYPE_ANALOG | ANALOG_LEFT_TRIGGER, INPUT_TYPE_ANALOG | ANALOG_RIGHT_TRIGGER,
+    INPUT_TYPE_GAMEPAD | GAMEPAD_FLAG_LB, INPUT_TYPE_GAMEPAD | GAMEPAD_FLAG_RB,
+    INPUT_TYPE_GAMEPAD | GAMEPAD_FLAG_LS, INPUT_TYPE_GAMEPAD | GAMEPAD_FLAG_RS,
+    INPUT_TYPE_GAMEPAD | 0x1000, INPUT_TYPE_GAMEPAD | 0x2000,
+    INPUT_TYPE_GAMEPAD | 0x4000, INPUT_TYPE_GAMEPAD | 0x8000
+};
 
 } // namespace controller

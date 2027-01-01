@@ -23,7 +23,7 @@ using namespace update;
 int main(int argc, char** argv)
 {
     const std::string sha(64, 'a');
-    const std::string good = "version=1.2.0\r\nvita.file=Volantis-Vita-1.2.0.vpk\nvita.size=10\nvita.sha256=" + sha + "\nnotes.es=Hola = ya\nnotes.en=Hi\nfuture=1\n";
+    const std::string good = "version=1.2.0\r\nvita.file=Volantis-Vita-1.2.0.vpk\nvita.size=10\nvita.sha256=" + sha + "\nnotes.es=Hola = ya\nnotes.en=Hi\nfuture=1\nandroid.file=Volantis.apk\nandroid.size=5\n";
     Release r;
     assert(parseRelease(good, "es", r) && r.version == "1.2.0" && r.notes == "Hola = ya" && r.size == 10);
     assert(parseRelease(good, "fr", r) && r.notes == "Hi");

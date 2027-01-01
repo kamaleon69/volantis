@@ -16,13 +16,22 @@ class Volantis {
 
   #nuevoAcceso() { return { usuario: USUARIO, clave: crypto.randomBytes(18).toString('base64url') }; }
 
+  // Apodos. El del PC lo anuncia Sunshine; los de cada aparato conectado se guardan aquí.
+  async ponerNombrePc(texto) {
+    const nombre = limpiarApodo(texto);
+    if (!await this.sunshine.guardarAjustes({ sunshine_name: nombre })) return;
+    if (!await this.sunshine.reiniciar()) throw new Error('Sunshine no volvió a arrancar. Reinicia el PC.');
+  }
+
+  ponerApodo(id, texto) { this.almacen.guardar('apodos', { ...this.almacen.leer('apodos'), [id]: limpiarApodo(texto) }); }
+
   async estado() {
     const w = this.windows;
     const e = { windows: w.enWindows, instalado: !w.enWindows || !!w.carpetaSunshine(), sunshine: await this.sunshine.situacion(), consolas: [], juegos: [], fuera: this.almacen.leer('fuera') || null, direccionManual: this.almacen.leer('direccionManual') || '', despertar: !!this.almacen.leer('despertar'), todos: !!this.almacen.leer('todos') };
     const i = await red.interfazPrincipal(); e.red = i && { ip: i.ip, mac: i.mac, wifi: i.wifi };
     if (e.sunshine === 'listo') {
       const [consolas, lista, servidor, mando] = await Promise.all([this.sunshine.consolas(), this.sunshine.juegos(), this.sunshine.servidor().catch(() => null), this.sunshine.mando()]);
-      e.consolas = consolas; e.juegos = lista.map((j) => j.name); e.ocupado = !!servidor?.ocupado; e.nombrePc = servidor?.nombre || '';
+      const apodos = this.almacen.leer('apodos') || {}; e.consolas = consolas.map((c) => ({ ...c, nombre: apodos[c.id] || c.nombre })); e.juegos = lista.map((j) => j.name); e.ocupado = !!servidor?.ocupado; e.nombrePc = servidor?.nombre || '';
       e.faltaMando = w.enWindows && !!mando && !(mando.installed && mando.version_compatible);
     }
     return e;
@@ -66,9 +75,9 @@ class Volantis {
     if (r.status === false) throw new Error('No se pudo instalar el mando. Hazlo desde la página de Sunshine.');
   }
 
-  async emparejar(pin) {
+  async emparejar(pin, nombre = 'PS Vita') {
     const antes = new Set((await this.sunshine.consolas()).map((c) => c.id));
-    if (!await this.sunshine.emparejar(pin, 'PS Vita')) return false;
+    if (!await this.sunshine.emparejar(pin, nombre)) return false;
     // El «sí» llega antes de que la Vita termine: se espera a verla en la lista.
     for (let i = 0; i < 20; i++) {
       if ((await this.sunshine.consolas()).some((c) => !antes.has(c.id))) return true;
@@ -187,6 +196,13 @@ class Volantis {
     if (c !== 0) throw new Error('La tarjeta de red no lo permite. Mira en la BIOS la opción Wake-on-LAN.');
     this.almacen.guardar('despertar', true);
   }
+}
+
+function limpiarApodo(texto) {
+  const t = String(texto || '').replace(/[\u0000-\u001f<>&"]/g, '').trim();
+  if (!t) throw new Error('Escribe un nombre');
+  if (t.length > 30) throw new Error('El nombre es demasiado largo');
+  return t;
 }
 
 module.exports = { Volantis, AJUSTES };

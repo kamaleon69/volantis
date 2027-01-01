@@ -1,4 +1,5 @@
 #include "controller/ControllerInput.hpp"
+#include "controller/touch_zone_action.hpp"
 
 #include <psp2/ctrl.h>
 #include <psp2/kernel/sysmem.h>
@@ -6,6 +7,7 @@
 #include <stdio.h>
 #include <string.h>
 
+#include <algorithm>
 #include <chrono>
 #include <cmath>
 #include <cstdint>
@@ -19,6 +21,7 @@
 #include "controller/input_types.hpp"
 #include "controller/shortcuts.hpp"
 #include "debug.hpp"
+#include "shortcuts/shortcut_manager.hpp"
 
 namespace
 {
@@ -59,6 +62,10 @@ inline short quantizeAxis(short value)
 
 }
 
+static_assert(pc::PAD_SELECT == SCE_CTRL_SELECT && pc::PAD_START == SCE_CTRL_START && pc::PAD_L == SCE_CTRL_L1 && pc::PAD_R == SCE_CTRL_R1
+    && pc::PAD_UP == SCE_CTRL_UP && pc::PAD_RIGHT == SCE_CTRL_RIGHT && pc::PAD_DOWN == SCE_CTRL_DOWN && pc::PAD_LEFT == SCE_CTRL_LEFT
+    && pc::PAD_CROSS == SCE_CTRL_CROSS && pc::PAD_CIRCLE == SCE_CTRL_CIRCLE && pc::PAD_TRIANGLE == SCE_CTRL_TRIANGLE && pc::PAD_SQUARE == SCE_CTRL_SQUARE);
+
 ControllerInputManager* g_controllerInput = nullptr;
 
 ControllerInputManager::ControllerInputManager()
@@ -88,7 +95,7 @@ ControllerInputManager::ControllerInputManager()
     config.load();
     VideoSettings initialSettings = config.getVideoSettings();
     rearTouchManager->updateSettings(initialSettings.rear_touch);
-    rearTouchManager->setSwapShoulderButtons(initialSettings.swap_shoulder_buttons);
+    applyButtonSettings(initialSettings);
     frontTouchManager->updateSettings(initialSettings);
 
     currentGamepadType  = initialSettings.gamepad_type;
@@ -99,6 +106,7 @@ ControllerInputManager::ControllerInputManager()
     initMapping();
 
     gyroManager = new GyroManager();
+    readMenuCombo();
 
     vita_log::info("[ControllerInput] Initialized (gamepad_type=%d)", (int)currentGamepadType);
 }
@@ -218,7 +226,24 @@ void ControllerInputManager::handleInput()
         return;
     }
 
-    GamepadState gamepadState = buildGamepadState(ctrlData);
+    const bool keyboardInUse = activeKeyboard && activeKeyboard->isOpen();
+    SceCtrlData padData      = ctrlData;
+    if (pcMode)
+    {
+        const auto axis = [](unsigned char value)
+        { return std::max(-1.0f, std::min(1.0f, (static_cast<float>(value) - 128.0f) / 127.0f)); };
+        // The on-screen keyboard is used with the buttons, and the pointer can still choose where to write.
+        pcPad.update(keyboardInUse ? 0 : ctrlData.buttons, axis(ctrlData.lx), axis(ctrlData.ly), axis(ctrlData.rx), axis(ctrlData.ry),
+            nowPollUs / 1000, touchManager ? touchManager->getPointerSpeed() / 100.0f : 1.0f, pcOutput());
+        padData.buttons = 0;
+        padData.lx = padData.ly = padData.rx = padData.ry = 128;
+        padData.lt = padData.rt = 0;
+    }
+    else if (menuWithStart)
+    {
+        padData.buttons = menuCombo.filter(ctrlData.buttons, nowPollUs / 1000);
+    }
+    GamepadState gamepadState = buildGamepadState(padData);
 
     // Outside a stream, the system handles the PS button normally.
     if (streamingActive && capturePSButton)
@@ -290,7 +315,7 @@ void ControllerInputManager::handleInput()
         else
             steamMenu = SteamMenu::None;
     }
-    if (rearTouchManager)
+    if (rearTouchManager && !pcMode)
     {
         rearTouchManager->process(gamepadState, isPstvModel);
     }
@@ -361,7 +386,7 @@ void ControllerInputManager::handleInput()
         {
             if (!touchSuppressed)
             {
-                touchManager->dropTouch(touchscreenMode);
+                touchManager->dropTouch(touchModeInUse());
                 touchSuppressed = true;
             }
             touchSuppressUntilUs = nowUs + kTouchReleaseDelayUs;
@@ -370,7 +395,7 @@ void ControllerInputManager::handleInput()
         {
             if (keyboardModeChanged)
             {
-                touchManager->dropTouch(touchscreenMode);
+                touchManager->dropTouch(touchModeInUse());
                 touchSuppressed      = true;
                 touchSuppressUntilUs = nowUs + kTouchReleaseDelayUs;
             }
@@ -382,12 +407,14 @@ void ControllerInputManager::handleInput()
             {
                 touchSuppressed        = false;
                 const int activeHeight = keyboardStreamTouch ? activeKeyboard->streamTouchHeight() : 544;
-                touchManager->handleTouch(touchscreenMode, activeHeight);
+                touchManager->handleTouch(touchModeInUse(), activeHeight);
+                if (touchManager->isTouched())
+                    pcPad.pointerMoved();
             }
             else
             {
                 touchSuppressed = true;
-                touchManager->dropTouch(touchscreenMode);
+                touchManager->dropTouch(touchModeInUse());
                 touchSuppressUntilUs = nowUs + kTouchReleaseDelayUs;
             }
         }
@@ -465,6 +492,36 @@ void ControllerInputManager::openSteamMenu(SteamMenu menu)
     steamMenu        = menu;
 }
 
+void ControllerInputManager::setPcMode(bool enabled)
+{
+    if (pcMode == enabled)
+        return;
+    if (touchManager)
+        touchManager->dropTouch(touchModeInUse());
+    pcPad.reset(pcOutput());
+    if (rearTouchManager)
+        rearTouchManager->dropState();
+    pcMode = enabled;
+    if (touchManager)
+        touchManager->setPcMode(enabled);
+    vita_log::info("[ControllerInput] PC mode -> %d", enabled ? 1 : 0);
+}
+
+// Only the touchpad makes sense there, unless the player chose to point directly.
+int ControllerInputManager::touchModeInUse() const
+{
+    const bool points = touchscreenMode == TOUCHSCREEN_MODE_MOUSE_ABSOLUTE || touchscreenMode == TOUCHSCREEN_MODE_TABLET;
+    return pcMode && !points ? static_cast<int>(TOUCHSCREEN_MODE_TRACKPAD) : touchscreenMode;
+}
+
+void ControllerInputManager::readMenuCombo()
+{
+    uint32_t combo = 0;
+    for (uint32_t button : shortcuts::ShortcutManager::instance().getConfig().pause.buttons)
+        combo |= button;
+    menuWithStart = combo == (SCE_CTRL_SELECT | SCE_CTRL_START);
+}
+
 void ControllerInputManager::dropInput()
 {
     if (inputDropped)
@@ -473,7 +530,8 @@ void ControllerInputManager::dropInput()
     GamepadState zeroState = { 0 };
     sendGamepadState(zeroState);
 
-    touchManager->dropTouch(touchscreenMode);
+    pcPad.reset(pcOutput());
+    touchManager->dropTouch(touchModeInUse());
     if (rearTouchManager)
     {
         rearTouchManager->dropState();
@@ -526,6 +584,8 @@ void ControllerInputManager::setInputEnabled(bool enabled)
 {
     captureHeldButtons = enabled && !inputEnabled;
     this->inputEnabled = enabled;
+    if (enabled)
+        readMenuCombo();
     if (!enabled)
     {
         dropInput();
@@ -589,13 +649,25 @@ GamepadState ControllerInputManager::buildGamepadState(const SceCtrlData& ctrlDa
     if (isPressed(mapping.btnDpadRight, ctrlData))
         state.buttonFlags |= RIGHT_FLAG;
 
-    if (isPressed(mapping.btnSouth, ctrlData))
+    if (customButtons)
+    {
+        // L, R and the four face buttons send what was chosen for each.
+        const std::pair<int, std::uint32_t> sources[] = { { 0, SCE_CTRL_L1 }, { 1, SCE_CTRL_R1 }, { 6, SCE_CTRL_CROSS },
+            { 7, SCE_CTRL_CIRCLE }, { 8, SCE_CTRL_SQUARE }, { 9, SCE_CTRL_TRIANGLE } };
+        for (const auto& source : sources)
+        {
+            if (ctrlData.buttons & source.second)
+                controller::applyTouchZoneAction(true, false, buttonMap[source.first], state);
+        }
+    }
+
+    if (!customButtons && isPressed(mapping.btnSouth, ctrlData))
         state.buttonFlags |= A_FLAG;
-    if (isPressed(mapping.btnEast, ctrlData))
+    if (!customButtons && isPressed(mapping.btnEast, ctrlData))
         state.buttonFlags |= B_FLAG;
-    if (isPressed(mapping.btnWest, ctrlData))
+    if (!customButtons && isPressed(mapping.btnWest, ctrlData))
         state.buttonFlags |= X_FLAG;
-    if (isPressed(mapping.btnNorth, ctrlData))
+    if (!customButtons && isPressed(mapping.btnNorth, ctrlData))
         state.buttonFlags |= Y_FLAG;
 
     if (isPressed(mapping.btnStart, ctrlData))
@@ -603,7 +675,11 @@ GamepadState ControllerInputManager::buildGamepadState(const SceCtrlData& ctrlDa
     if (isPressed(mapping.btnSelect, ctrlData))
         state.buttonFlags |= BACK_FLAG;
 
-    if (swapShoulderButtons)
+    if (customButtons)
+    {
+        // Already done above.
+    }
+    else if (swapShoulderButtons)
     {
         if (ctrlData.buttons & SCE_CTRL_L1)
             state.leftTrigger = 0xFF;
@@ -728,6 +804,15 @@ short ControllerInputManager::applyDeadzone(short value) const
         return 0;
     }
     return quantizeAxis(value);
+}
+
+void ControllerInputManager::applyButtonSettings(const VideoSettings& settings)
+{
+    customButtons = settings.custom_buttons;
+    buttonMap     = settings.button_map;
+    setSwapShoulderButtons(settings.swap_shoulder_buttons && !settings.custom_buttons);
+    if (rearTouchManager)
+        rearTouchManager->setCustom(customButtons, { buttonMap[2], buttonMap[3], buttonMap[4], buttonMap[5] });
 }
 
 void ControllerInputManager::applyRearTouchSettings(const RearTouchSettings& settings)

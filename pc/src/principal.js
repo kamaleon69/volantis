@@ -48,7 +48,7 @@ function crearVentana() {
   ventana.webContents.setWindowOpenHandler(() => ({ action: 'deny' }));
   ventana.webContents.on('will-navigate', (e) => e.preventDefault());
   ventana.loadFile(path.join(__dirname, 'interfaz', 'index.html'));
-  ventana.once('ready-to-show', () => { if (!OCULTO) ventana.show(); });
+  ventana.once('ready-to-show', () => { if (!OCULTO && !volantis.almacen.leer('reabrirOculto')) ventana.show(); volantis.almacen.guardar('reabrirOculto', false); });
   ventana.on('close', (e) => { if (!saliendo && bandeja) { e.preventDefault(); ventana.hide(); } });
 }
 const enseñar = () => { if (!ventana) crearVentana(); ventana.show(); ventana.focus(); };
@@ -74,6 +74,8 @@ const ordenes = {
   mando: () => volantis.mandoVirtual(),
   emparejar: (pin) => volantis.emparejar(String(pin)),
   quitarConsola: (id) => volantis.sunshine.quitarConsola(String(id)),
+  ponerNombrePc: (t) => volantis.ponerNombrePc(String(t)),
+  ponerApodo: (id, t) => volantis.ponerApodo(String(id), String(t)),
   ponerTodos: (valor) => volantis.ponerTodos(valor === true, tiendasDePrueba()),
   buscarJuegos: async () => {
     const { modos, lista } = await volantis.buscarJuegos(tiendasDePrueba());
@@ -112,7 +114,23 @@ let nueva = null;
 const ORIGEN = (PRUEBA && process.env.VOLANTIS_ORIGEN) || undefined;
 async function buscarVersion() {
   try { nueva = await actualizar.buscar(app.getVersion(), ORIGEN); } catch { return; } // sin conexión se prueba luego
-  if (nueva) ventana?.webContents.send('version', { version: nueva.version, notas: nueva.notas });
+  if (!nueva) return;
+  ventana?.webContents.send('version', { version: nueva.version, notas: nueva.notas });
+  await actualizarSola();
+}
+
+// Se actualiza sin preguntar, pero nunca en mitad de una partida ni dos veces para la misma versión:
+// si esa instalación falló, queda el botón.
+let actualizando = false;
+async function actualizarSola() {
+  if (PRUEBA && !process.env.VOLANTIS_SOLA) return;
+  if (actualizando || !nueva || volantis.almacen.leer('intentada') === nueva.version) return;
+  try {
+    if (await volantis.sunshine.situacion() === 'listo' && (await volantis.sunshine.servidor()).ocupado) { setTimeout(actualizarSola, 10 * 60 * 1000); return; }
+    actualizando = true;
+    volantis.almacen.guardar('intentada', nueva.version);
+    await ordenes.actualizar();
+  } catch { volantis.almacen.guardar('intentada', ''); setTimeout(actualizarSola, 60 * 60 * 1000); } finally { actualizando = false; }
 }
 Object.assign(ordenes, {
   version: () => ({ actual: app.getVersion(), nueva: nueva && { version: nueva.version, notas: nueva.notas } }),
@@ -121,6 +139,7 @@ Object.assign(ordenes, {
     if (!nueva) throw new Error('Ya tienes la última versión');
     const exe = await actualizar.bajar(nueva, path.join(app.getPath('temp'), 'volantis-version'), (p) => avisar(`Descargando Volantis ${nueva.version}...`, p), ORIGEN);
     if (PRUEBA) return exe;
+    volantis.almacen.guardar('reabrirOculto', !ventana?.isVisible()); // como estaba antes de actualizar
     spawn(exe, ['--updated', '/S', '--force-run'], { detached: true, stdio: 'ignore' }).unref();
     saliendo = true; setTimeout(() => app.quit(), 500);
     return true;
