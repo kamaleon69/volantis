@@ -14,6 +14,7 @@
 #include "settings.hpp"
 #include "tab/add_host_tab.hpp"
 #include "tab/controls_view.hpp"
+#include "tab/files_view.hpp"
 #include "tab/host_menu_tab.hpp"
 #include "tab/settings_tab.hpp"
 #include "utils/dialog_utils.h"
@@ -171,6 +172,7 @@ void HomeView::buildItems()
         add(Tile::Steam, "steam", "a_arena.png");
         add(Tile::Desktop, "desktop", "a_ciudadela.png");
         add(Tile::Controls, "controls", "a_mandos.png");
+        add(Tile::Files, "files", "a_mesa_juegos.png");
     }
     else if (!hosts.empty())
         add(Tile::Wake, "wake", "a_dragon.png");
@@ -220,6 +222,9 @@ void HomeView::activate()
             break;
         case Tile::Controls:
             ControlsView::open();
+            break;
+        case Tile::Files:
+            FilesView::open(hosts[current]);
             break;
         case Tile::Wake:
             wake();

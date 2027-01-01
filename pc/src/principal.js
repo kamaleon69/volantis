@@ -1,5 +1,5 @@
 const { spawn } = require('node:child_process');
-const { app, BrowserWindow, dialog, Menu, Tray, ipcMain, nativeImage, safeStorage, session, shell } = require('electron');
+const { app, BrowserWindow, dialog, Menu, Tray, ipcMain, nativeImage, powerSaveBlocker, safeStorage, session, shell } = require('electron');
 const fs = require('node:fs');
 const path = require('node:path');
 const { Volantis } = require('./nucleo/volantis');
@@ -183,7 +183,8 @@ else {
     Menu.setApplicationMenu(null);
     session.defaultSession.setSpellCheckerEnabled(false); // si no, baja diccionarios
     volantis = new Volantis({ almacen: new Almacen(path.join(app.getPath('userData'), 'volantis.json')), windows, portada, opciones: { temporal: path.join(app.getPath('temp'), 'volantis') } });
-    archivos = new Archivos({ almacen: volantis.almacen, carpeta: path.join(app.getPath('userData'), 'colgados'), alPedirPermiso: () => { if (ventana) enseñar(); } });
+    archivos = new Archivos({ almacen: volantis.almacen, carpeta: path.join(app.getPath('userData'), 'colgados'), alPedirPermiso: () => { if (ventana) enseñar(); },
+      mientrasEnvia: () => { const id = powerSaveBlocker.start('prevent-app-suspension'); return () => powerSaveBlocker.stop(id); } });
     archivos.escuchar().catch(() => { archivosError = 'Otro programa ocupa el puerto de los archivos. Cierra Volantis y vuelve a abrirlo.'; });
     setInterval(() => archivos.lista(), 10 * 60 * 1000);
     crearVentana();

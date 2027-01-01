@@ -32,7 +32,9 @@
         "settings": "Settings",
         "settings_caption": "The forge: picture, sound and network",
         "about": "About",
-        "about_caption": "The chronicles"
+        "about_caption": "The chronicles",
+        "files": "Files",
+        "files_caption": "What you have hung on the PC"
     },
     "apps": {
         "locating": "Looking for your PC...",
@@ -175,5 +177,23 @@
         "key_circle": "Circle",
         "key_cross": "Cross",
         "key_square": "Square"
+    },
+    "files": {
+        "title": "Files",
+        "subtitle": "They last 48 hours on the PC. Saved here in ux0:download/Volantis",
+        "loading": "Asking the PC...",
+        "pending": "The PC has not allowed you yet",
+        "pending_hint": "On the PC, open Volantis, Archivos tab, and press Permitir. Then press X here.",
+        "unreachable": "The PC does not answer",
+        "unreachable_hint": "Home only. Open Volantis on the PC (new version) and, if Windows asks, allow private networks.",
+        "failed": "It did not work",
+        "failed_hint": "Press square to try again.",
+        "empty": "Nothing is hung",
+        "empty_hint": "On the PC, Archivos tab, press Colgar un archivo.",
+        "left": "left",
+        "done": "saved",
+        "saved": "Saved in",
+        "keys": "X  download      Square  refresh      O  back",
+        "keys_empty": "Square  refresh      O  back"
     }
 }

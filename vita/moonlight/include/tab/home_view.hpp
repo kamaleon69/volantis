@@ -41,6 +41,7 @@ class HomeView : public brls::Box
         Steam,
         Desktop,
         Controls,
+        Files,
         Wake,
         Add,
         Host,

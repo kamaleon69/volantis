@@ -32,7 +32,9 @@
         "settings": "Ajustes",
         "settings_caption": "La fragua: imagen, sonido y red",
         "about": "Acerca de",
-        "about_caption": "Las crónicas"
+        "about_caption": "Las crónicas",
+        "files": "Archivos",
+        "files_caption": "Lo que has colgado en el PC"
     },
     "apps": {
         "locating": "Buscando tu PC...",
@@ -175,5 +177,23 @@
         "key_circle": "Círculo",
         "key_cross": "Equis",
         "key_square": "Cuadrado"
+    },
+    "files": {
+        "title": "Archivos",
+        "subtitle": "Duran 48 horas en el PC. Aquí se guardan en ux0:download/Volantis",
+        "loading": "Preguntando al PC...",
+        "pending": "El PC aún no te ha dado permiso",
+        "pending_hint": "En el PC, abre Volantis, pestaña Archivos, y pulsa Permitir. Después pulsa X aquí.",
+        "unreachable": "El PC no contesta",
+        "unreachable_hint": "Solo en casa. Abre Volantis en el PC (la versión nueva) y, si Windows pregunta, deja que use la red privada.",
+        "failed": "No se ha podido",
+        "failed_hint": "Pulsa cuadrado para volver a probar.",
+        "empty": "No hay nada colgado",
+        "empty_hint": "En el PC, pestaña Archivos, pulsa Colgar un archivo.",
+        "left": "quedan",
+        "done": "guardado",
+        "saved": "Guardado en",
+        "keys": "X  bajar      Cuadrado  actualizar      O  volver",
+        "keys_empty": "Cuadrado  actualizar      O  volver"
     }
 }

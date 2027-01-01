@@ -23,8 +23,8 @@ function esDeCasa(ip) {
 const limpiar = (nombre) => path.basename(String(nombre)).replace(/[\x00-\x1f\x7f<>:"/\\|?*]/g, '_').replace(/^\.+/, '_').slice(-120) || 'archivo';
 
 class Archivos {
-  constructor({ almacen, carpeta, ahora = Date.now, alPedirPermiso = () => {} }) {
-    this.almacen = almacen; this.carpeta = carpeta; this.ahora = ahora; this.alPedirPermiso = alPedirPermiso;
+  constructor({ almacen, carpeta, ahora = Date.now, alPedirPermiso = () => {}, mientrasEnvia = () => () => {} }) {
+    this.almacen = almacen; this.carpeta = carpeta; this.ahora = ahora; this.alPedirPermiso = alPedirPermiso; this.mientrasEnvia = mientrasEnvia;
     this.nonces = new Map(); this.pendientes = new Map(); this.servidor = null;
   }
 
@@ -119,7 +119,8 @@ class Archivos {
     const a = this.lista().find((x) => peticion.url === `/archivo/${x.id}`);
     if (!a) return fin(404);
     respuesta.writeHead(200, { 'Content-Type': 'application/octet-stream', 'Content-Length': a.tam });
-    try { await pipeline(fs.createReadStream(this.#ruta(a)), respuesta); } catch { respuesta.destroy(); }
+    const soltar = this.mientrasEnvia(); // que el PC no se suspenda a medias
+    try { await pipeline(fs.createReadStream(this.#ruta(a)), respuesta); } catch { respuesta.destroy(); } finally { soltar(); }
     return undefined;
   }
 
