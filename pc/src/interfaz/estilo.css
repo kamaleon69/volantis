@@ -13,7 +13,7 @@ header { display: flex; align-items: center; gap: 16px; }
 header img { width: 60px; height: 60px; }
 #lema { color: var(--arena); }
 #resumen { margin-left: auto; color: var(--arena); }
-nav { display: grid; grid-template-columns: repeat(4, 1fr); gap: 14px; }
+nav { display: grid; grid-template-columns: repeat(5, 1fr); gap: 10px; }
 button { font: inherit; color: inherit; cursor: pointer; }
 nav button { position: relative; display: grid; grid-template-columns: 46px 1fr; column-gap: 12px; align-content: center; text-align: left; min-height: 74px; padding: 4px 0 9px; background: none; border: 0; border-bottom: 2px solid var(--linea); }
 nav button::before { content: ''; grid-row: span 2; width: 46px; height: 65px; background: center / cover; filter: brightness(.55); transition: filter .2s, transform .2s; transform-origin: bottom; }
@@ -21,6 +21,7 @@ nav button[data-paso=preparar]::before { background-image: url(../../recursos/ar
 nav button[data-paso=vita]::before { background-image: url(../../recursos/arco-vita.png); }
 nav button[data-paso=juegos]::before { background-image: url(../../recursos/arco-juegos.png); }
 nav button[data-paso=fuera]::before { background-image: url(../../recursos/arco-fuera.png); }
+nav button[data-paso=archivos]::before { background-image: url(../../recursos/arco-archivos.png); }
 nav button:hover::before { filter: brightness(.85); }
 nav button[aria-current=step] { border-color: var(--brasa); }
 nav button[aria-current=step]::before { filter: none; transform: scale(1.06); }

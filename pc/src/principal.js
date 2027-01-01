@@ -5,6 +5,7 @@ const path = require('node:path');
 const { Volantis } = require('./nucleo/volantis');
 const actualizar = require('./nucleo/actualizar');
 const windows = require('./nucleo/windows');
+const { Archivos } = require('./nucleo/archivos');
 const { urlDeAcceso } = require('./nucleo/juegos');
 
 const PRUEBA = !app.isPackaged && process.env.VOLANTIS_PRUEBA;
@@ -33,6 +34,7 @@ class Almacen {
 }
 
 let ventana = null; let bandeja = null; let volantis = null; let saliendo = false;
+let archivos = null; let archivosError = '';
 
 // La Vita enseña portadas pequeñas: se reducen aquí para que carguen al instante.
 async function portada(ruta) {
@@ -69,7 +71,19 @@ function leerElegido(ruta) {
 const tiendasDePrueba = () => (PRUEBA && process.env.VOLANTIS_TIENDAS ? JSON.parse(process.env.VOLANTIS_TIENDAS) : undefined);
 const avisar = (texto, parte) => ventana?.webContents.send('progreso', { texto, parte });
 const ordenes = {
-  estado: () => volantis.estado(),
+  estado: async () => {
+    const tramo = (s) => (s > 3600 ? Math.ceil(s / 3600) * 3600 : Math.ceil(s / 600) * 600); // cambia poco: repintar borraría lo escrito
+    const colgados = archivos.lista().map(({ id, nombre, tam, caduca }) => ({ id, nombre, tam, quedan: tramo((caduca - Date.now()) / 1000) }));
+    return { ...await volantis.estado(), archivos: colgados, esperando: archivos.esperando(), permitidos: archivos.permitidos(), archivosError };
+  },
+  colgarArchivos: async () => {
+    let rutas = PRUEBA && process.env.VOLANTIS_ELEGIR ? [process.env.VOLANTIS_ELEGIR] : null;
+    if (!rutas) { const r = await dialog.showOpenDialog(ventana, { title: 'Elige qué colgar', properties: ['openFile', 'multiSelections', 'dontAddToRecent'] }); rutas = r.canceled ? [] : r.filePaths; }
+    for (const ruta of rutas) await archivos.colgar(ruta);
+  },
+  quitarArchivo: (id) => archivos.quitar(String(id)),
+  permitirAparato: (huella, si) => archivos.permitir(String(huella), si === true),
+  olvidarAparato: (huella) => archivos.olvidar(String(huella)),
   preparar: () => volantis.preparar(avisar),
   mando: () => volantis.mandoVirtual(),
   emparejar: (pin, tipo) => volantis.emparejar(String(pin), tipo === 'movil' ? 'Móvil' : 'PS Vita'),
@@ -169,6 +183,9 @@ else {
     Menu.setApplicationMenu(null);
     session.defaultSession.setSpellCheckerEnabled(false); // si no, baja diccionarios
     volantis = new Volantis({ almacen: new Almacen(path.join(app.getPath('userData'), 'volantis.json')), windows, portada, opciones: { temporal: path.join(app.getPath('temp'), 'volantis') } });
+    archivos = new Archivos({ almacen: volantis.almacen, carpeta: path.join(app.getPath('userData'), 'colgados'), alPedirPermiso: () => { if (ventana) enseñar(); } });
+    archivos.escuchar().catch(() => { archivosError = 'Otro programa ocupa el puerto de los archivos. Cierra Volantis y vuelve a abrirlo.'; });
+    setInterval(() => archivos.lista(), 10 * 60 * 1000);
     crearVentana();
     if (windows.enWindows) {
       bandeja = new Tray(nativeImage.createFromPath(recurso('bandeja.png')));

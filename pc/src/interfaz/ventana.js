@@ -29,13 +29,18 @@ const listo = {
   vita: () => estado.consolas.length > 0,
   juegos: () => estado.juegos.some((j) => !['Desktop', 'Steam Big Picture', 'Low Res Desktop', 'Escritorio del PC'].includes(j)),
   fuera: () => !!estado.fuera && ['directa', 'manual'].includes(estado.fuera.clase) && estado.fuera.faltan.length === 0,
+  archivos: () => estado.archivos.length > 0,
 };
 const detalle = {
   preparar: () => listo.preparar() ? 'PC preparado' : 'Empieza aquí',
   vita: () => listo.vita() ? (estado.consolas.length === 1 ? 'Uno conectado' : `${estado.consolas.length} conectados`) : 'Ninguno todavía',
   juegos: () => listo.juegos() ? `${estado.juegos.length} en tus dispositivos` : 'Elige cuáles',
   fuera: () => listo.fuera() ? 'Preparado' : 'Opcional',
+  archivos: () => estado.esperando.length ? 'Pide permiso' : estado.archivos.length ? `${estado.archivos.length} colgado${estado.archivos.length === 1 ? '' : 's'}` : 'Duran 48 horas',
 };
+
+const peso = (b) => b >= 1048576 ? `${(b / 1048576).toFixed(1).replace('.', ',')} MB` : `${Math.max(1, Math.round(b / 1024))} KB`;
+const queda = (s) => s >= 3600 ? `${Math.floor(s / 3600)} h` : `${Math.max(1, Math.ceil(s / 60))} min`;
 
 // Un campo con su botón, para poner nombre a cada aparato.
 function apodo(actual, etiqueta, guardar, hecho) {
@@ -47,6 +52,15 @@ function apodo(actual, etiqueta, guardar, hecho) {
 let tipo = 'vita';
 
 const vistas = {
+  archivos() {
+    const hijos = [crear('h2', {}, 'Archivos'), p('Cuelga aquí un archivo, por ejemplo un VPK, y bájalo en la Vita desde el arco Archivos. A las 48 horas se borra de aquí. Solo funciona en casa, en la misma red.')];
+    if (estado.archivosError) hijos.push(crear('div', { clase: 'caja' }, crear('p', {}, crear('span', { clase: 'punto regular' }), estado.archivosError)));
+    for (const a of estado.esperando) hijos.push(crear('div', { clase: 'caja fila' }, crear('span', {}, crear('span', { clase: 'punto regular' }), `${a.nombre} quiere ver tus archivos.`), boton('Permitir', () => hacer(() => volantis.permitirAparato(a.huella, true), 'Permitido. En el aparato, vuelve a entrar en Archivos.'), 'oro'), boton('No', () => hacer(() => volantis.permitirAparato(a.huella, false)))));
+    for (const a of estado.archivos) hijos.push(crear('div', { clase: 'caja fila' }, crear('span', {}, a.nombre, crear('small', {}, ` · ${peso(a.tam)} · quedan ${queda(a.quedan)}`)), boton('Quitar', () => hacer(() => volantis.quitarArchivo(a.id), 'Quitado'))));
+    hijos.push(crear('div', { clase: 'fila' }, boton('Colgar un archivo', () => hacer(() => volantis.colgarArchivos()), 'oro')));
+    for (const a of estado.permitidos) hijos.push(crear('div', { clase: 'fila' }, crear('span', { clase: 'texto suave' }, `${a.nombre} puede ver tus archivos.`), boton('Quitar permiso', () => hacer(() => volantis.olvidarAparato(a.huella), 'Permiso quitado'))));
+    return hijos;
+  },
   preparar() {
     if (estado.sunshine === 'listo') {
       const hijos = [crear('h2', {}, 'Tu PC está preparado'), p(['Nombre: ', crear('b', {}, estado.nombrePc || 'PC'), '. Dirección en casa: ', crear('code', {}, estado.red?.ip || 'sin red')])];
