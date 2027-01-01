@@ -1,0 +1,224 @@
+import java.net.URI
+import java.net.http.HttpClient
+import java.net.http.HttpRequest
+import java.net.http.HttpResponse
+import java.nio.file.Files
+import java.nio.file.Path
+import java.nio.file.StandardCopyOption
+import java.security.MessageDigest
+import java.util.HexFormat
+import java.util.Locale
+import java.util.zip.ZipInputStream
+
+apply plugin: 'com.android.application'
+
+def DEPS_ORGANIZATION = "moonlight-stream"
+def DEPS_REPO = "moonlight-mobile-deps"
+def DEPS_ASSET = "moonlight-android-deps.zip"
+def DEPS_TAG = "v4"
+def DEPS_SHA256 = "2452d0fdbd964dc13700583c7fca0252da77e5a835fd565701a6061b83579b4e"
+
+abstract class DownloadPrebuiltDepsTask extends DefaultTask {
+    @Input
+    abstract Property<String> getDepsTag()
+
+    @Input
+    abstract Property<String> getDepsUrl()
+
+    @Input
+    abstract Property<String> getDepsSha256()
+
+    @OutputDirectory
+    abstract DirectoryProperty getOutputDir()
+
+    private static String computeSha256(Path file) {
+        MessageDigest digest = MessageDigest.getInstance("SHA-256")
+        Files.newInputStream(file).withCloseable { input ->
+            byte[] buffer = new byte[65536]
+            int read
+            while ((read = input.read(buffer)) != -1) {
+                digest.update(buffer, 0, read)
+            }
+        }
+        return HexFormat.of().formatHex(digest.digest())
+    }
+
+    @TaskAction
+    void downloadAndExtract() {
+        Path destDir = outputDir.get().asFile.toPath().toAbsolutePath().normalize()
+        String url = depsUrl.get()
+        Path tempZip = Files.createTempFile("moonlight-android-deps-", ".zip")
+
+        try {
+            logger.lifecycle("Downloading ${url}...")
+            HttpClient client = HttpClient.newBuilder()
+                    .followRedirects(HttpClient.Redirect.NORMAL)
+                    .build()
+            HttpRequest request = HttpRequest.newBuilder()
+                    .uri(URI.create(url))
+                    .GET()
+                    .build()
+            HttpResponse<Path> response = client.send(request, HttpResponse.BodyHandlers.ofFile(tempZip))
+            if (response.statusCode() != 200) {
+                throw new GradleException("Failed to download prebuilt dependencies from ${url} (HTTP ${response.statusCode()})")
+            }
+
+            logger.lifecycle("Verifying prebuilt dependencies...")
+            String expectedHash = depsSha256.get().toLowerCase(Locale.ROOT)
+            String actualHash = computeSha256(tempZip)
+            if (actualHash != expectedHash) {
+                throw new GradleException("SHA256 mismatch for ${url}: expected ${expectedHash}, got ${actualHash}")
+            }
+
+            if (Files.exists(destDir)) {
+                logger.lifecycle("Cleaning target directory...")
+                destDir.toFile().deleteDir()
+            }
+            Files.createDirectories(destDir)
+
+            logger.lifecycle("Extracting prebuilt dependencies...")
+            Files.newInputStream(tempZip).withCloseable { fis ->
+                new ZipInputStream(fis).withCloseable { zis ->
+                    def entry
+                    while ((entry = zis.nextEntry) != null) {
+                        Path entryPath = destDir.resolve(entry.name).normalize()
+                        if (!entryPath.startsWith(destDir)) {
+                            throw new GradleException("Invalid zip entry path: ${entry.name}")
+                        }
+                        if (entry.isDirectory()) {
+                            Files.createDirectories(entryPath)
+                        } else {
+                            if (entryPath.parent != null) {
+                                Files.createDirectories(entryPath.parent)
+                            }
+                            Files.copy(zis, entryPath, StandardCopyOption.REPLACE_EXISTING)
+                        }
+                        zis.closeEntry()
+                    }
+                }
+            }
+            logger.lifecycle("Prebuilt dependencies successfully deployed (${depsTag.get()})")
+        } finally {
+            Files.deleteIfExists(tempZip)
+        }
+    }
+}
+
+def setupDeps = tasks.register("setupDeps", DownloadPrebuiltDepsTask) {
+    depsTag.set(DEPS_TAG)
+    depsUrl.set("https://github.com/${DEPS_ORGANIZATION}/${DEPS_REPO}/releases/download/${DEPS_TAG}/${DEPS_ASSET}")
+    depsSha256.set(DEPS_SHA256)
+    outputDir.set(rootProject.layout.projectDirectory.dir("libs"))
+}
+
+tasks.configureEach { task ->
+    if (task.name == "preBuild" ||
+        task.name.startsWith("configureNdkBuild") ||
+        task.name.startsWith("buildNdkBuild") ||
+        task.name.startsWith("externalNativeBuild")) {
+        task.dependsOn(setupDeps)
+    }
+}
+
+android {
+    ndkVersion "30.0.16248370"
+
+    compileSdk 37
+
+    namespace 'com.limelight'
+
+    defaultConfig {
+        minSdk 26
+        targetSdk 36
+
+        applicationId "io.github.kamaleon69.volantis"
+        versionName "1.2.0"
+        versionCode = 10200
+
+        buildConfigField "boolean", "ROOT_BUILD", "false"
+        externalNativeBuild {
+            ndkBuild {
+                arguments "PRODUCT_FLAVOR=nonRoot"
+            }
+        }
+
+        // Generate native debug symbols to allow Google Play to symbolicate our native crashes
+        ndk.debugSymbolLevel = 'FULL'
+    }
+
+    buildFeatures {
+        buildConfig = true
+        resValues = true
+    }
+
+    compileOptions {
+        encoding "UTF-8"
+        sourceCompatibility JavaVersion.VERSION_17
+        targetCompatibility JavaVersion.VERSION_17
+        coreLibraryDesugaringEnabled true
+    }
+
+    lint {
+        disable 'MissingTranslation'
+        lintConfig file('lint.xml')
+    }
+
+    bundle {
+        language {
+            // Avoid splitting by language, since we allow users
+            // to manually switch language in settings.
+            enableSplit = false
+        }
+        density {
+            // FIXME: This should not be necessary but we get
+            // weird crashes due to missing drawable resources
+            // when this split is enabled.
+            enableSplit = false
+        }
+    }
+
+    signingConfigs {
+        // La clave de firma no está en el repositorio: se pasa por variables de entorno.
+        publicar {
+            def almacen = System.getenv('VOLANTIS_KEYSTORE')
+            if (almacen) {
+                storeFile file(almacen)
+                storePassword System.getenv('VOLANTIS_KEYSTORE_PASS')
+                keyAlias 'volantis'
+                keyPassword System.getenv('VOLANTIS_KEYSTORE_PASS')
+            }
+        }
+    }
+
+    buildTypes {
+        debug {
+            applicationIdSuffix ".prueba"
+        }
+        release {
+            minifyEnabled true
+            proguardFiles getDefaultProguardFile('proguard-android-optimize.txt'), 'proguard-rules.pro'
+            if (System.getenv('VOLANTIS_KEYSTORE')) signingConfig signingConfigs.publicar
+        }
+    }
+
+    testOptions {
+        unitTests.includeAndroidResources = true
+    }
+
+    externalNativeBuild {
+        ndkBuild {
+            path "src/main/jni/Android.mk"
+        }
+    }
+
+}
+
+dependencies {
+    implementation 'com.squareup.okhttp3:okhttp:5.5.1'
+    implementation 'org.jmdns:jmdns:3.6.5'
+
+    testImplementation 'junit:junit:4.13.2'
+    testImplementation 'org.robolectric:robolectric:4.16.1'
+
+    coreLibraryDesugaring 'com.android.tools:desugar_jdk_libs:2.1.5'
+}

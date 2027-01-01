@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <color name="v_noche">#0E0406</color>
+    <color name="v_noche_alta">#1D0A0C</color>
+    <color name="v_crema">#F7E9D7</color>
+    <color name="v_brasa">#F0662F</color>
+</resources>
