@@ -243,7 +243,31 @@ void ControllerInputManager::handleInput()
     {
         padData.buttons = menuCombo.filter(ctrlData.buttons, nowPollUs / 1000);
     }
+    uint32_t activeCombos = 0;
+    if (!pcMode)
+    {
+        const uint32_t shoulders = padData.buttons & (SCE_CTRL_L1 | SCE_CTRL_R1);
+        padData.buttons          = combos.filter(padData.buttons, activeCombos);
+        // The portable console reports each shoulder under a second name too.
+        if (!isPstvModel)
+        {
+            if ((shoulders & SCE_CTRL_L1) && !(padData.buttons & SCE_CTRL_L1))
+                padData.buttons &= ~SCE_CTRL_LTRIGGER;
+            if ((shoulders & SCE_CTRL_R1) && !(padData.buttons & SCE_CTRL_R1))
+                padData.buttons &= ~SCE_CTRL_RTRIGGER;
+        }
+    }
     GamepadState gamepadState = buildGamepadState(padData);
+    if (!pcMode)
+    {
+        for (std::size_t i = 0; i < comboActions.size(); ++i)
+        {
+            if (activeCombos & (1u << i))
+                controller::applyTouchZoneAction(true, false, comboActions[i], gamepadState);
+        }
+        if (sprintDoubleTap && sprint.update(gamepadState.leftStickX / 32767.0f, gamepadState.leftStickY / 32767.0f, nowPollUs / 1000))
+            gamepadState.buttonFlags |= LS_CLK_FLAG;
+    }
 
     // Outside a stream, the system handles the PS button normally.
     if (streamingActive && capturePSButton)
@@ -524,6 +548,8 @@ void ControllerInputManager::readMenuCombo()
 
 void ControllerInputManager::dropInput()
 {
+    sprint.reset();
+    combos.reset();
     if (inputDropped)
         return;
 
@@ -809,7 +835,11 @@ short ControllerInputManager::applyDeadzone(short value) const
 void ControllerInputManager::applyButtonSettings(const VideoSettings& settings)
 {
     customButtons = settings.custom_buttons;
-    buttonMap     = settings.button_map;
+    buttonMap       = settings.button_map;
+    sprintDoubleTap = settings.sprint_double_tap;
+    combos.masks    = settings.combo_buttons;
+    comboActions    = settings.combo_actions;
+    sprint.reset();
     setSwapShoulderButtons(settings.swap_shoulder_buttons && !settings.custom_buttons);
     if (rearTouchManager)
         rearTouchManager->setCustom(customButtons, { buttonMap[2], buttonMap[3], buttonMap[4], buttonMap[5] });

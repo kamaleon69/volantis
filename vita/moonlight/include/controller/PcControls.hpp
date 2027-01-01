@@ -355,7 +355,7 @@ enum PadButton : uint32_t
     PAD_SQUARE   = 0x8000
 };
 
-// Cross accepts, circle goes back (held, it closes), triangle opens the options and square the
+// Cross accepts, circle goes back, triangle opens the options and square the
 // keyboard. The left stick points, the right one scrolls, the arrows are arrows, L and R change tab,
 // START opens the Windows menu and SELECT shows the open windows.
 class Pad
@@ -432,18 +432,9 @@ class Pad
         if (pressed & PAD_R)
             out.chord({ KEY_CTRL, KEY_TAB });
 
-        if (pressed & PAD_CIRCLE)
-            circleAt = ms;
-        if (circleAt && (now & PAD_CIRCLE) && ms - circleAt >= 500)
-        {
-            circleAt = 0;
-            out.chord({ KEY_ESC });
-        }
-        if ((released & PAD_CIRCLE) && circleAt)
-        {
-            circleAt = 0;
+        // Circle only goes back: nothing it does may close a game (that is SELECT + START).
+        if (released & PAD_CIRCLE)
             out.click(MOUSE_BACK);
-        }
 
         // These two open the app's menu together, so each one waits until it is released alone.
         if (pressed & (PAD_START | PAD_SELECT))
@@ -473,7 +464,6 @@ class Pad
         crossDown = false;
         before    = 0;
         alone     = 0;
-        circleAt  = 0;
     }
 
   private:
@@ -497,7 +487,7 @@ class Pad
 
     uint32_t before = 0, alone = 0;
     bool arrows = false, crossIsEnter = false, crossDown = false;
-    uint64_t lastMs = 0, circleAt = 0, repeatAt[4] = {};
+    uint64_t lastMs = 0, repeatAt[4] = {};
     Remainder moveX, moveY, wheelX, wheelY;
 };
 

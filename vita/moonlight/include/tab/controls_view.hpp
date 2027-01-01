@@ -26,6 +26,7 @@ class ControlsView : public brls::Box
         Menu,
         Custom,
         Touch,
+        Shortcuts,
         Test,
     };
 
@@ -35,6 +36,7 @@ class ControlsView : public brls::Box
     void back();
     void square();
     void capture();
+    void record(unsigned buttons);
     void tapped(float x, float y);
     void save();
     int rows() const;
@@ -54,4 +56,5 @@ class ControlsView : public brls::Box
     bool capturing = false;
     bool released  = false;
     int holdCircle = 0;
+    int waited     = 0; // Frames waiting for a shortcut to be pressed
 };

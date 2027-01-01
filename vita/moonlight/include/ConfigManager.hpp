@@ -93,6 +93,10 @@ struct VideoSettings
 
     // «A mi gusto»: what each control sends. L, R, the four rear zones (NW, NE, SW, SE), cross, circle, square, triangle.
     bool custom_buttons                      = false;
+    // Two quick pushes forward run, and shortcuts of two buttons with what each one sends.
+    bool sprint_double_tap = true;
+    std::array<std::uint32_t, 4> combo_buttons {};
+    std::array<std::uint32_t, 4> combo_actions {};
     std::array<std::uint32_t, 10> button_map = controller::DEFAULT_BUTTON_MAP;
 
     // Immediate, VBlank, or next-frame presentation.

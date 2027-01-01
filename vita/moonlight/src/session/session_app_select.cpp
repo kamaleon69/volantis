@@ -135,16 +135,8 @@ SessionAppSelect::SessionAppSelect(const std::string& hostName, const std::strin
 
         RemoteAppInfo running;
         bool active = GameStreamClient::instance().probeActiveSession(hostCopy, running);
-        if (active && !this->autoStart.empty() && isAliveCopy->load(std::memory_order_acquire) && running.name == this->autoStart) {
-            // Asked for the game that is already open: straight back into it.
-            brls::sync([this, running, isAliveCopy]() {
-                if (!isAliveCopy->load(std::memory_order_acquire)) return;
-                this->autoStart.clear();
-                spinner->setVisibility(brls::Visibility::GONE);
-                this->AppSelected(running, true);
-                this->populateAppList();
-            });
-        } else if (active) {
+        // Asked for the game that is already open: the list is loaded and it goes straight back into it.
+        if (active && !(isAliveCopy->load(std::memory_order_acquire) && running.name == this->autoStart && !running.name.empty())) {
             brls::sync([this, running, hostCopy, isAliveCopy]() {
                 if (!isAliveCopy->load(std::memory_order_acquire)) return;
                 if (this->gridView && this->gridView->getVisibility() != brls::Visibility::VISIBLE) {

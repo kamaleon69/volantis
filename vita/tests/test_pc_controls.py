@@ -60,7 +60,7 @@ int main() {
     { P p; Log& out = p.out; p.hold(PAD_CROSS, 80); CHECK(out.log == "+b1 "); p.hold(0, 8); CHECK(out.log == "+b1 -b1 "); }
     { P p; Log& out = p.out; p.hold(PAD_DOWN, 80); p.hold(0, 8); p.hold(PAD_CROSS, 80); p.hold(0, 8); CHECK(out.log == "+k28 -k28 +k0D -k0D "); out.log.clear(); p.hold(0, 80, 1); p.hold(PAD_CROSS, 8); p.hold(0, 8); CHECK(out.log == "+b1 -b1 "); }
     { P p; Log& out = p.out; p.hold(PAD_DOWN, 800); int n = 0; for (size_t i = 0; (i = out.log.find("+k28", i)) != std::string::npos; ++i) ++n; CHECK(n >= 5 && n <= 9); }
-    { P p; Log& out = p.out; p.hold(PAD_CIRCLE, 100); p.hold(0, 8); CHECK(out.log == "+b4 -b4 "); out.log.clear(); p.hold(PAD_CIRCLE, 700); p.hold(0, 8); CHECK(out.log == "+k1B -k1B "); }
+    { P p; Log& out = p.out; p.hold(PAD_CIRCLE, 100); p.hold(0, 8); CHECK(out.log == "+b4 -b4 "); out.log.clear(); p.hold(PAD_CIRCLE, 700); p.hold(0, 8); CHECK(out.log == "+b4 -b4 "); }
     { P p; Log& out = p.out; p.hold(PAD_TRIANGLE, 80); p.hold(PAD_SQUARE, 80); p.hold(PAD_R, 80); CHECK(out.log == "+b3 -b3 kb +kA2 +k09 -k09 -kA2 "); }
     { P p; Log& out = p.out; p.hold(PAD_START, 80); CHECK(out.log.empty()); p.hold(0, 8); CHECK(out.log == "+k5B -k5B "); }
     { P p; Log& out = p.out; p.hold(PAD_SELECT, 40); p.hold(PAD_SELECT | PAD_START, 80); p.hold(PAD_START, 40); p.hold(0, 40); CHECK(out.log.empty()); } // the app's menu

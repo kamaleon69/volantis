@@ -9,6 +9,7 @@
 #include "ConfigManager.hpp"
 #include "controller/FrontTouchInput.hpp"
 #include "controller/GamepadState.hpp"
+#include "controller/PadExtras.hpp"
 #include "controller/RearTouchInput.hpp"
 #include "controller/SteamMenu.hpp"
 #include "controller/TouchInput.hpp"
@@ -114,6 +115,10 @@ class ControllerInputManager
     bool swapShoulderButtons = false;
     bool customButtons       = false;
     std::array<std::uint32_t, 10> buttonMap {};
+    bool sprintDoubleTap = true;
+    pad::Sprint sprint;
+    pad::Combos combos;
+    std::array<std::uint32_t, 4> comboActions {};
 
     struct ButtonMapping
     {

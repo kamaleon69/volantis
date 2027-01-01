@@ -42,6 +42,9 @@ SessionMainView::SessionMainView(const HostInfo& host, const RemoteAppInfo& app,
 
     this->inflateFromXMLRes("xml/views/session_main.xml");
 
+    // Circle belongs to the game: the menu of the app opens with SELECT + START only.
+    this->registerAction("", brls::BUTTON_B, [](brls::View*) { return true; }, true);
+
     g_controllerInput = new ControllerInputManager();
     this->addGestureRecognizer(new KeyboardTouchRecognizer([](brls::GestureState state, const brls::Point& position)
         {
@@ -205,6 +208,17 @@ void SessionMainView::draw(NVGcontext* vg, float x, float y, float width, float 
 {
     if (g_controllerInput)
         g_controllerInput->handleInput();
+
+    // While the game is in front, no screen underneath may keep the focus: it would answer to circle.
+    const auto stack = brls::Application::getActivitiesStack();
+    if (!stack.empty() && stack.back()->getContentView() == this)
+    {
+        brls::View* focused = brls::Application::getCurrentFocus();
+        while (focused && focused != this)
+            focused = focused->getParent();
+        if (!focused)
+            brls::Application::giveFocus(this);
+    }
 
     // With the pause menu open it waits: closing both at once would fight over the screen.
     if (session && !pauseOverlayOpen.load())

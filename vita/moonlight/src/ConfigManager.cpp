@@ -479,6 +479,12 @@ VideoSettings ConfigManager::getVideoSettings() const
     settings.rear_touch.actionSouthEast = readUint("rear_touch", "action_se", settings.rear_touch.actionSouthEast);
     for (std::size_t i = 0; i < settings.button_map.size(); ++i)
         settings.button_map[i] = readUint("buttons", "control_" + std::to_string(i), settings.button_map[i]);
+    settings.sprint_double_tap = get("buttons", "sprint_double_tap", "true") == "true";
+    for (std::size_t i = 0; i < settings.combo_buttons.size(); ++i)
+    {
+        settings.combo_buttons[i] = readUint("buttons", "combo_" + std::to_string(i), 0);
+        settings.combo_actions[i] = readUint("buttons", "combo_action_" + std::to_string(i), 0);
+    }
 
     // Front Touch Settings
     settings.enable_front_touchzones = get("front_touch", "enabled", "false") == "true";
@@ -559,6 +565,12 @@ void ConfigManager::setVideoSettings(const VideoSettings& settings)
     set("buttons", "custom", settings.custom_buttons ? "true" : "false");
     for (std::size_t i = 0; i < settings.button_map.size(); ++i)
         set("buttons", "control_" + std::to_string(i), std::to_string(settings.button_map[i]));
+    set("buttons", "sprint_double_tap", settings.sprint_double_tap ? "true" : "false");
+    for (std::size_t i = 0; i < settings.combo_buttons.size(); ++i)
+    {
+        set("buttons", "combo_" + std::to_string(i), std::to_string(settings.combo_buttons[i]));
+        set("buttons", "combo_action_" + std::to_string(i), std::to_string(settings.combo_actions[i]));
+    }
     // Trackpad Settings
     set("trackpad", "pointer_speed", std::to_string(settings.trackpad_pointer_speed));
     set("trackpad", "dead_zone", std::to_string(settings.trackpad_dead_zone));

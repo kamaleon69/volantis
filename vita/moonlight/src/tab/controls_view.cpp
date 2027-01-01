@@ -14,6 +14,7 @@
 
 #include "controller/ControllerInput.hpp"
 #include "controller/input_types.hpp"
+#include "shortcuts/shortcut_manager.hpp"
 #include "view/volantis_style.hpp"
 
 namespace
@@ -24,14 +25,27 @@ using volantis::EMBER;
 using volantis::SAND;
 
 constexpr int MODES       = 3; // Classic, action and made to measure
-constexpr int ENTRIES     = 5;
+constexpr int ENTRIES     = 6;
 constexpr int VISIBLE     = 7;
 constexpr float ROW_H     = 54.0f;
 constexpr float ROW_TOP   = 156.0f;
 constexpr float PI        = 3.14159265f;
 const NVGcolor FAINT      = nvgRGB(0xc9, 0xa8, 0x93);
 const NVGcolor DARK       = nvgRGB(0x2a, 0x0e, 0x0e);
-const char* const MENU[]  = { "classic", "action", "custom", "touch", "test" };
+const char* const MENU[]  = { "classic", "action", "custom", "touch", "shortcuts", "test" };
+constexpr int SHORTCUTS   = 6; // Menu, keyboard and four of the player's own
+
+// Buttons a shortcut can be made of, in the order they are named.
+struct Physical
+{
+    std::uint32_t mask;
+    const char* name; // Without one it is translated from "key_..."
+    const char* key;
+};
+const Physical PHYSICAL[] = { { SCE_CTRL_SELECT, "SELECT", nullptr }, { SCE_CTRL_START, "START", nullptr }, { SCE_CTRL_L1, "L", nullptr },
+    { SCE_CTRL_R1, "R", nullptr }, { SCE_CTRL_UP, nullptr, "up" }, { SCE_CTRL_DOWN, nullptr, "down" }, { SCE_CTRL_LEFT, nullptr, "left" },
+    { SCE_CTRL_RIGHT, nullptr, "right" }, { SCE_CTRL_TRIANGLE, nullptr, "triangle" }, { SCE_CTRL_CIRCLE, nullptr, "circle" },
+    { SCE_CTRL_CROSS, nullptr, "cross" }, { SCE_CTRL_SQUARE, nullptr, "square" } };
 const char* const CONTROL[] = { "l", "r", "rear_nw", "rear_ne", "rear_sw", "rear_se", "cross", "circle", "square", "triangle" };
 
 struct Choice
@@ -131,6 +145,34 @@ void hint(NVGcontext* vg, float& x, char glyph, const std::string& value)
     x += 40.0f + widthOf(vg, font, 24.0f, value) + 40.0f;
 }
 
+std::string comboName(std::uint32_t mask)
+{
+    std::string name;
+    for (const auto& button : PHYSICAL)
+    {
+        if (mask & button.mask)
+            name += (name.empty() ? "" : " + ") + (button.name ? std::string(button.name) : text(std::string("key_") + button.key));
+    }
+    return name.empty() ? text("unset") : name;
+}
+
+// What the app's own shortcuts (menu and keyboard) are made of.
+std::uint32_t appCombo(int row)
+{
+    const auto config   = shortcuts::ShortcutManager::instance().getConfig();
+    std::uint32_t mask  = 0;
+    for (std::uint32_t button : (row == 0 ? config.pause : config.keyboard).buttons)
+        mask |= button;
+    return mask;
+}
+
+void setAppCombo(int row, std::uint32_t first, std::uint32_t second)
+{
+    shortcuts::ShortcutCombo combo;
+    combo.buttons = { first, second, 0 };
+    shortcuts::ShortcutManager::instance().setActionCombo(row == 0 ? shortcuts::ShortcutAction::Pause : shortcuts::ShortcutAction::Keyboard, combo, true);
+}
+
 // Physical controls held now, as bits in the order of `button_map`.
 unsigned held()
 {
@@ -205,7 +247,7 @@ int ControlsView::mode() const
 
 int ControlsView::rows() const
 {
-    return page == Page::Menu ? ENTRIES : page == Page::Custom ? 10 : page == Page::Touch ? 6 : 0;
+    return page == Page::Menu ? ENTRIES : page == Page::Custom ? 10 : page == Page::Touch ? 7 : page == Page::Shortcuts ? SHORTCUTS : 0;
 }
 
 void ControlsView::move(int step)
@@ -255,7 +297,15 @@ void ControlsView::change(int step)
             case 5:
                 settings.rear_touch.enabled = !settings.rear_touch.enabled;
                 break;
+            case 6:
+                settings.sprint_double_tap = !settings.sprint_double_tap;
+                break;
         }
+    }
+    else if (page == Page::Shortcuts && selected >= 2)
+    {
+        auto& code = settings.combo_actions[selected - 2];
+        code       = CHOICES[(choiceOf(code) + step + CHOICE_COUNT) % CHOICE_COUNT].code;
     }
     else
         return;
@@ -266,6 +316,13 @@ void ControlsView::accept()
 {
     if (capturing)
         return;
+    if (page == Page::Shortcuts)
+    {
+        capturing = true;
+        released  = false;
+        waited    = 0;
+        return;
+    }
     if (page != Page::Menu)
     {
         change(1);
@@ -282,7 +339,7 @@ void ControlsView::accept()
             square();
         return;
     }
-    page       = selected == 3 ? Page::Touch : Page::Test;
+    page       = selected == 3 ? Page::Touch : selected == 4 ? Page::Shortcuts : Page::Test;
     selected   = 0;
     first      = 0;
     holdCircle = 0;
@@ -297,7 +354,7 @@ void ControlsView::back()
         brls::Application::popActivity();
         return;
     }
-    selected = page == Page::Custom ? 2 : 3;
+    selected = page == Page::Custom ? 2 : page == Page::Touch ? 3 : 4;
     page     = Page::Menu;
     first    = 0;
 }
@@ -319,6 +376,20 @@ void ControlsView::square()
         save();
         brls::Application::notify(text("restored"));
     }
+    else if (page == Page::Shortcuts)
+    {
+        // The app's shortcuts go back to the factory ones; the player's are removed.
+        if (selected == 0)
+            setAppCombo(0, SCE_CTRL_SELECT, SCE_CTRL_START);
+        else if (selected == 1)
+            setAppCombo(1, SCE_CTRL_START, SCE_CTRL_LEFT);
+        else
+        {
+            settings.combo_buttons[selected - 2] = 0;
+            settings.combo_actions[selected - 2] = 0;
+            save();
+        }
+    }
 }
 
 void ControlsView::capture()
@@ -329,6 +400,41 @@ void ControlsView::capture()
     released  = false;
 }
 
+// Two buttons held together become the shortcut of the chosen row.
+void ControlsView::record(unsigned buttons)
+{
+    std::uint32_t pair[2] = {};
+    int count             = 0;
+    for (const auto& button : PHYSICAL)
+    {
+        if ((buttons & button.mask) && count++ < 2)
+            pair[count - 1] = button.mask;
+    }
+    if (count < 2)
+        return;
+    const std::uint32_t mask = pair[0] | pair[1];
+    capturing                = false;
+    released                 = false;
+    for (int row = 0; row < SHORTCUTS; ++row)
+    {
+        const std::uint32_t other = row < 2 ? appCombo(row) : settings.combo_buttons[row - 2];
+        if (row != selected && other == mask)
+        {
+            brls::Application::notify(text("taken"));
+            return;
+        }
+    }
+    if (selected < 2)
+        setAppCombo(selected, pair[0], pair[1]);
+    else
+    {
+        settings.combo_buttons[selected - 2] = mask;
+        if (!settings.combo_actions[selected - 2])
+            settings.combo_actions[selected - 2] = PAD | 0x0040; // L3, to run
+        save();
+    }
+}
+
 void ControlsView::tapped(float x, float y)
 {
     if (capturing || page == Page::Test)
@@ -337,10 +443,10 @@ void ControlsView::tapped(float x, float y)
     {
         if (x > 600.0f)
             return;
-        float top = 175.0f;
+        float top = 142.0f;
         for (int i = 0; i < ENTRIES; ++i)
         {
-            const float height = i == selected ? 152.0f : 76.0f;
+            const float height = i == selected ? 144.0f : 66.0f;
             if (y >= top && y < top + height)
             {
                 if (i == selected)
@@ -370,6 +476,9 @@ void ControlsView::save()
         {
         stored.custom_buttons           = chosen.custom_buttons;
         stored.button_map               = chosen.button_map;
+        stored.sprint_double_tap        = chosen.sprint_double_tap;
+        stored.combo_buttons            = chosen.combo_buttons;
+        stored.combo_actions            = chosen.combo_actions;
         stored.swap_shoulder_buttons    = chosen.swap_shoulder_buttons;
         stored.rear_touch.enabled       = chosen.rear_touch.enabled;
         stored.enable_motion_controls   = chosen.enable_motion_controls;
@@ -462,26 +571,26 @@ void ControlsView::drawMenu(NVGcontext* vg)
     const int title = volantis::titleFont();
     const int body  = brls::Application::getDefaultFont();
     write(vg, title, 99.0f, CREAM, 62.0f, 110.0f, text("title"));
-    float top = 175.0f;
+    float top = 142.0f;
     for (int i = 0; i < ENTRIES; ++i)
     {
         const bool chosen       = i == selected;
         const std::string label = text(MENU[i]);
-        const float size        = chosen ? 62.0f : 44.0f;
-        const float base        = top + (chosen ? 62.0f : 48.0f);
+        const float size        = chosen ? 58.0f : 40.0f;
+        const float base        = top + (chosen ? 58.0f : 42.0f);
         write(vg, title, size, chosen ? CREAM : FAINT, 97.0f, base, label);
         if (i == mode())
             write(vg, body, 20.0f, EMBER, 97.0f + widthOf(vg, title, size, label) + 16.0f, base, text("in_use"));
         if (chosen)
         {
-            write(vg, body, 24.0f, SAND, 97.0f, top + 96.0f, text(std::string(MENU[i]) + "_1"));
-            write(vg, body, 24.0f, SAND, 97.0f, top + 128.0f, text(std::string(MENU[i]) + "_2"));
+            write(vg, body, 24.0f, SAND, 97.0f, top + 92.0f, text(std::string(MENU[i]) + "_1"));
+            write(vg, body, 24.0f, SAND, 97.0f, top + 122.0f, text(std::string(MENU[i]) + "_2"));
             nvgBeginPath(vg);
-            nvgRect(vg, 66.0f, top + 10.0f, 4.0f, 130.0f);
+            nvgRect(vg, 66.0f, top + 10.0f, 4.0f, 122.0f);
             nvgFillColor(vg, EMBER);
             nvgFill(vg);
         }
-        top += chosen ? 152.0f : 76.0f;
+        top += chosen ? 144.0f : 66.0f;
     }
 
     // What the highlighted mode does with the shoulders and the sticks
@@ -520,7 +629,7 @@ void ControlsView::drawRows(NVGcontext* vg)
     const int title   = volantis::titleFont();
     const int body    = brls::Application::getDefaultFont();
     const bool custom = page == Page::Custom;
-    write(vg, title, 80.0f, CREAM, 62.0f, 108.0f, text(custom ? "custom" : "touch"));
+    write(vg, title, 80.0f, CREAM, 62.0f, 108.0f, text(custom ? "custom" : page == Page::Touch ? "touch" : "shortcuts"));
 
     for (int i = first; i < std::min(rows(), first + VISIBLE); ++i)
     {
@@ -537,9 +646,14 @@ void ControlsView::drawRows(NVGcontext* vg)
             label = text(std::string("control_") + CONTROL[i]);
             value = nameOf(settings.button_map[i]);
         }
+        else if (page == Page::Shortcuts)
+        {
+            label = i == 0 ? text("sc_menu") : i == 1 ? text("sc_keyboard") : comboName(settings.combo_buttons[i - 2]);
+            value = i < 2 ? comboName(appCombo(i)) : nameOf(settings.combo_actions[i - 2]);
+        }
         else
         {
-            static const char* const keys[] = { "gyro", "gyro_x", "gyro_y", "pointer", "natural", "rear" };
+            static const char* const keys[] = { "gyro", "gyro_x", "gyro_y", "pointer", "natural", "rear", "sprint" };
             label        = text(keys[i]);
             auto onOff   = [](bool on)
             { return text(on ? "yes" : "no"); };
@@ -554,17 +668,24 @@ void ControlsView::drawRows(NVGcontext* vg)
                 : i == 2 ? decimal(settings.motion_controls_scalar_y)
                 : i == 3 ? std::to_string(settings.trackpad_pointer_speed) + " %"
                 : i == 4 ? onOff(settings.trackpad_invert_scroll)
-                         : onOff(settings.rear_touch.enabled);
+                : i == 5 ? onOff(settings.rear_touch.enabled)
+                         : onOff(settings.sprint_double_tap);
         }
         const NVGcolor ink = chosen ? DARK : SAND;
         write(vg, body, 26.0f, ink, 80.0f, top + 36.0f, label);
-        write(vg, body, 26.0f, ink, 586.0f, top + 36.0f, chosen ? "‹  " + value + "  ›" : value, NVG_ALIGN_RIGHT);
+        write(vg, body, 26.0f, ink, 586.0f, top + 36.0f, chosen && (page != Page::Shortcuts || i >= 2) ? "‹  " + value + "  ›" : value, NVG_ALIGN_RIGHT);
     }
 
     drawConsole(vg, 630.0f, 240.0f, custom ? 1u << selected : 0u);
     float x = 68.0f;
     if (capturing)
-        write(vg, body, 26.0f, EMBER, x, 688.0f, text("press"));
+        write(vg, body, 26.0f, EMBER, x, 688.0f, text(page == Page::Shortcuts ? "press_two" : "press"));
+    else if (page == Page::Shortcuts)
+    {
+        hint(vg, x, 'X', text("press_combo"));
+        hint(vg, x, 'S', text("remove"));
+        hint(vg, x, 'O', text("save_back"));
+    }
     else if (custom)
     {
         hint(vg, x, 'X', text("change"));
@@ -624,7 +745,27 @@ void ControlsView::drawTest(NVGcontext* vg)
 
 void ControlsView::draw(NVGcontext* vg, float x, float y, float width, float height, brls::Style style, brls::FrameContext* ctx)
 {
-    if (capturing)
+    if (capturing && page == Page::Shortcuts)
+    {
+        SceCtrlData pad {};
+        sceCtrlPeekBufferPositive(0, &pad, 1);
+        std::uint32_t buttons = pad.buttons;
+        if (buttons & SCE_CTRL_LTRIGGER)
+            buttons |= SCE_CTRL_L1;
+        if (buttons & SCE_CTRL_RTRIGGER)
+            buttons |= SCE_CTRL_R1;
+        std::uint32_t known = 0;
+        for (const auto& button : PHYSICAL)
+            known |= button.mask;
+        buttons &= known;
+        if (!released)
+            released = buttons == 0;
+        else
+            record(buttons);
+        if (++waited > 360) // About six seconds with nothing: leave it as it was
+            capturing = false;
+    }
+    else if (capturing)
     {
         const unsigned bits = held();
         if (!released)
@@ -668,6 +809,6 @@ void ControlsView::draw(NVGcontext* vg, float x, float y, float width, float hei
     {
         holdCircle = 0;
         page       = Page::Menu;
-        selected   = 4;
+        selected   = 5;
     }
 }
