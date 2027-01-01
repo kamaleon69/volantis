@@ -1,0 +1,13 @@
+version=1.4.0
+vita.file=Volantis-Vita-1.4.0.vpk
+vita.size=12172593
+vita.sha256=0dcb2bbc9663a21491af9ff9b70cb45eae23980b49758ba083c93327332bb10a
+pc.file=Volantis-PC-1.4.0.exe
+pc.size=104642295
+pc.sha256=d3448f3f3e2c10107bfb2559c5d3d8558a08c667a4bcfeb62c806bbaa365d015
+notes.es=La Vita vuelve a oírse. Nuevo: cuelga archivos en el PC durante 48 horas y bájalos en la Vita.
+notes.en=Sound works on the Vita again. New: hang files on the PC for 48 hours and fetch them on the Vita.
+android.version=1.3.0
+android.file=Volantis-Android-1.3.0.apk
+android.size=27111795
+android.sha256=a62a1c8c3c61114de1033f592c81e5b07c56227319c6014088cdd96e04103772
