@@ -4,8 +4,6 @@ Juega en la PS Vita a los juegos de tu propio PC, con conexión directa entre lo
 
 *Play your own PC's games on the PS Vita over a direct connection. Interface in Spanish and English on the console, Spanish on the PC.*
 
-**Fan-made · Unofficial version · Port by kamaleon69**
-
 ## Instalar
 
 Descarga los dos archivos de la [última versión](https://github.com/kamaleon69/volantis/tree/versiones):

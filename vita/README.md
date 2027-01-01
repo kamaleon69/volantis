@@ -1,7 +1,7 @@
 # Volantis para PS Vita 1.1.0
 
 Juega en la PS Vita a los juegos de tu propio PC, con conexión directa entre los dos.
-Fan-made · Unofficial version · Port by kamaleon69. Derivado de Moonlight Vita 1.0.0 (GPL-3.0); ver `CREDITOS.txt`.
+Derivado de Moonlight Vita 1.0.0 (GPL-3.0); ver `CREDITOS.txt`.
 
 ## Compilar
 

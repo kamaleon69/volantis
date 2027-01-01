@@ -1,5 +1,4 @@
 Volantis para PS Vita 1.1.0
-Fan-made · Unofficial version · Port by kamaleon69
 
 Software libre con licencia GPL-3.0 (ver LICENSE.txt).
 

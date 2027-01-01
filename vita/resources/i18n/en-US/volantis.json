@@ -63,10 +63,7 @@
     "about": {
         "name": "Volantis",
         "what": "Play your own PC games on the Vita with a direct connection between the two.",
-        "based": "Based on Moonlight Vita 1.0.0: github.com/xyzz/vita-moonlight",
-        "people": "Thanks to xyzz, d3m3vilurr, cgutman, AorsiniYT and the Moonlight, Sunshine and Borealis projects.",
-        "licence": "Free software under the GPL-3.0 licence. Source: github.com/kamaleon69/volantis",
-        "notice": "Fan-made · Unofficial version · Port by kamaleon69"
+        "credits": "Based on Moonlight and Sunshine · GPL-3.0 · github.com/kamaleon69/volantis"
     },
     "test": {
         "away": "Away from home your PC answers in {} ms. The full speed test only works at home."
