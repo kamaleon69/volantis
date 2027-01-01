@@ -104,6 +104,13 @@
                 <category android:name="android.intent.category.LEANBACK_LAUNCHER" />
             </intent-filter>
         </activity>
+        <activity
+            android:name="volantis.MandoPantalla"
+            android:exported="false"
+            android:screenOrientation="sensorLandscape"
+            android:theme="@style/VolantisTheme"
+            android:enableOnBackInvokedCallback="true"
+            android:configChanges="mcc|mnc|touchscreen|keyboard|keyboardHidden|navigation|screenLayout|fontScale|uiMode|orientation|screenSize|smallestScreenSize|layoutDirection" />
         <receiver android:name="volantis.Actualizador$Aviso" android:exported="false" />
 
         <!-- Samsung DeX support requires explicit placement of android:resizeableActivity="true"

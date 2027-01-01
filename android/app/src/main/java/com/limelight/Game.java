@@ -507,7 +507,7 @@ public class Game extends Activity implements volantis.MenuPartida.Partida, Surf
             // create virtual onscreen controller
             virtualController = new VirtualController(controllerHandler,
                     (FrameLayout)streamView.getParent(),
-                    this);
+                    this, menuVolantis::desplegar);
             virtualController.refreshLayout();
             virtualController.show();
         }
@@ -1583,15 +1583,21 @@ public class Game extends Activity implements volantis.MenuPartida.Partida, Surf
 
     @Override
     public void mandoEnPantalla(boolean si) {
+        if (!si && virtualController == null) {
+            return;
+        }
         if (!si) {
             virtualController.hide();
             virtualController.removeElements();
             virtualController = null;
         }
         else if (virtualController == null) {
-            virtualController = new VirtualController(controllerHandler, (FrameLayout)streamView.getParent(), this);
+            virtualController = new VirtualController(controllerHandler, (FrameLayout)streamView.getParent(), this, menuVolantis::desplegar);
             virtualController.refreshLayout();
             virtualController.show();
+        }
+        else {
+            virtualController.refreshLayout();
         }
     }
 
@@ -2096,13 +2102,6 @@ public class Game extends Activity implements volantis.MenuPartida.Partida, Surf
             // This case is for fingers
             else
             {
-                if (virtualController != null &&
-                        (virtualController.getControllerMode() == VirtualController.ControllerMode.MoveButtons ||
-                         virtualController.getControllerMode() == VirtualController.ControllerMode.ResizeButtons)) {
-                    // Ignore presses when the virtual controller is being configured
-                    return true;
-                }
-
                 if (prefConfig.touchscreenTrackpad) {
                     touchpad.evento(event);
                     return true;

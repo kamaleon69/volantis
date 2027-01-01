@@ -538,7 +538,8 @@ public final class Principal extends Activity {
         Hoja h = nueva(R.string.v_mandos);
         h.fila(getString(R.string.v_touchpad), getString(R.string.v_touchpad_d), pad, () -> { p.edit().putBoolean("checkbox_touchscreen_trackpad", true).apply(); h.cerrar(); mandos(); });
         h.fila(getString(R.string.v_directo), getString(R.string.v_directo_d), !pad, () -> { p.edit().putBoolean("checkbox_touchscreen_trackpad", false).apply(); h.cerrar(); mandos(); });
-        h.fila(getString(pantalla ? R.string.v_quitar_mando : R.string.v_poner_mando), getString(R.string.v_mando_d), pantalla, () -> { p.edit().putBoolean("checkbox_show_onscreen_controls", !pantalla).apply(); h.cerrar(); mandos(); });
+        int modo = java.util.Arrays.asList(Distribucion.MODOS).indexOf(Distribucion.modo(p));
+        h.fila(getString(R.string.v_mando_pantalla), getString(pantalla ? R.string.v_mando_si : R.string.v_mando_no, getString(MandoPantalla.NOMBRES[modo])), () -> { h.cerrar(); startActivity(new Intent(this, MandoPantalla.class)); });
         boolean correr = p.getBoolean(Atajos.CORRER, true);
         int teclado = Atajos.leer(p, Atajos.TECLADO);
         h.fila(getString(R.string.v_atajo_menu), Atajos.nombre(Atajos.leer(p, Atajos.MENU)), () -> { h.cerrar(); atajo(Atajos.MENU, R.string.v_atajo_menu); });

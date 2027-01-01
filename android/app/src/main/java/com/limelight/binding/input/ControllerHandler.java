@@ -129,6 +129,8 @@ public class ControllerHandler implements InputManager.InputDeviceListener, UsbD
 
     private final PreferenceConfiguration prefConfig;
     private final int atajoMenu, atajoTeclado;
+    private final boolean oscXbox;
+    private boolean oscArrivalSent;
     private final Correr[] correr = new Correr[16];
     private short currentControllers, initialControllers;
 
@@ -138,6 +140,7 @@ public class ControllerHandler implements InputManager.InputDeviceListener, UsbD
         this.gestures = gestures;
         this.prefConfig = prefConfig;
         android.content.SharedPreferences ajustes = android.preference.PreferenceManager.getDefaultSharedPreferences(activityContext);
+        this.oscXbox = ajustes.getBoolean(volantis.Distribucion.XBOX, false);
         this.atajoMenu = Atajos.leer(ajustes, Atajos.MENU);
         this.atajoTeclado = Atajos.leer(ajustes, Atajos.TECLADO);
         for (int i = 0; i < correr.length; i++) {
@@ -2789,6 +2792,19 @@ public class ControllerHandler implements InputManager.InputDeviceListener, UsbD
                                short leftStickX, short leftStickY,
                                short rightStickX, short rightStickY,
                                byte leftTrigger, byte rightTrigger) {
+        if (!oscArrivalSent) {
+            oscArrivalSent = true;
+            // Volantis: si no hay un mando físico, el PC ve uno de PlayStation (o de Xbox, si se ha elegido)
+            if ((currentControllers & 1) == 0) {
+                conn.sendControllerArrivalEvent((byte) 0, getActiveControllerMask(), oscXbox ? MoonBridge.LI_CTYPE_XBOX : MoonBridge.LI_CTYPE_PS,
+                        ControllerPacket.A_FLAG | ControllerPacket.B_FLAG | ControllerPacket.X_FLAG | ControllerPacket.Y_FLAG |
+                                ControllerPacket.UP_FLAG | ControllerPacket.DOWN_FLAG | ControllerPacket.LEFT_FLAG | ControllerPacket.RIGHT_FLAG |
+                                ControllerPacket.LB_FLAG | ControllerPacket.RB_FLAG | ControllerPacket.LS_CLK_FLAG | ControllerPacket.RS_CLK_FLAG |
+                                ControllerPacket.PLAY_FLAG | ControllerPacket.BACK_FLAG | ControllerPacket.SPECIAL_BUTTON_FLAG,
+                        MoonBridge.LI_CCAP_RUMBLE);
+            }
+        }
+
         defaultContext.leftStickX = leftStickX;
         defaultContext.leftStickY = leftStickY;
 

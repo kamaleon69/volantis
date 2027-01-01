@@ -64,6 +64,8 @@ final class Hoja extends FrameLayout {
         return this;
     }
 
+    static RippleDrawable fondo(Context c, boolean marcada) { return new RippleDrawable(ColorStateList.valueOf(0x40F0662F), marcada ? new Filo(c) : null, new ColorDrawable(Color.WHITE)); }
+
     Hoja fila(String titulo, String detalle, Runnable accion) { return fila(titulo, detalle, false, accion); }
 
     Hoja fila(String titulo, String detalle, boolean marcada, Runnable accion) {
@@ -74,7 +76,7 @@ final class Hoja extends FrameLayout {
         int v = Letra.dp(c, 12);
         f.setPadding(Letra.dp(c, marcada ? 14 : 0), v, 0, v);
         f.setMinimumHeight(Letra.dp(c, 60));
-        f.setBackground(new RippleDrawable(ColorStateList.valueOf(0x40F0662F), marcada ? new Filo(c) : null, new ColorDrawable(Color.WHITE)));
+        f.setBackground(fondo(c, marcada));
         TextView t = Letra.titulo(c, 25);
         t.setLetterSpacing(-.01f);
         t.setText(titulo);

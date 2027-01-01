@@ -9,13 +9,14 @@ import android.os.Handler;
 import android.os.Looper;
 import android.util.DisplayMetrics;
 import android.view.View;
-import android.widget.Button;
 import android.widget.FrameLayout;
-import android.widget.Toast;
+import android.widget.ImageView;
 
 import com.limelight.LimeLog;
 import com.limelight.R;
 import com.limelight.binding.input.ControllerHandler;
+
+import volantis.Distribucion;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -29,12 +30,6 @@ public class VirtualController {
         public short rightStickY = 0x0000;
         public short leftStickX = 0x0000;
         public short leftStickY = 0x0000;
-    }
-
-    public enum ControllerMode {
-        Active,
-        MoveButtons,
-        ResizeButtons
     }
 
     private static final boolean _PRINT_DEBUG_INFORMATION = false;
@@ -52,50 +47,39 @@ public class VirtualController {
 
     private FrameLayout frame_layout = null;
 
-    ControllerMode currentMode = ControllerMode.Active;
     ControllerInputContext inputContext = new ControllerInputContext();
 
-    private Button buttonConfigure = null;
+    private final ImageView buttonConfigure;
 
     private List<VirtualControllerElement> elements = new ArrayList<>();
 
-    public VirtualController(final ControllerHandler controllerHandler, FrameLayout layout, final Context context) {
+    // Si la pantalla cambia de tamaño, los botones van a su sitio nuevo
+    private int placedWidth, placedHeight;
+    private final View.OnLayoutChangeListener onLayout = new View.OnLayoutChangeListener() {
+        @Override
+        public void onLayoutChange(View v, int l, int t, int r, int b, int ol, int ot, int or, int ob) {
+            if (r - l != placedWidth || b - t != placedHeight) {
+                handler.post(() -> {
+                    if (buttonConfigure.getParent() != null) {
+                        refreshLayout();
+                    }
+                });
+            }
+        }
+    };
+
+    public VirtualController(final ControllerHandler controllerHandler, FrameLayout layout, final Context context, Runnable onSettings) {
         this.controllerHandler = controllerHandler;
         this.frame_layout = layout;
         this.context = context;
         this.handler = new Handler(Looper.getMainLooper());
 
-        buttonConfigure = new Button(context);
-        buttonConfigure.setAlpha(0.25f);
+        buttonConfigure = new ImageView(context);
+        buttonConfigure.setAlpha(0.6f);
         buttonConfigure.setFocusable(false);
-        buttonConfigure.setBackgroundResource(R.drawable.ic_settings);
-        buttonConfigure.setOnClickListener(new View.OnClickListener() {
-            @Override
-            public void onClick(View v) {
-                String message;
-
-                if (currentMode == ControllerMode.Active){
-                    currentMode = ControllerMode.MoveButtons;
-                    message = "Entering configuration mode (Move buttons)";
-                } else if (currentMode == ControllerMode.MoveButtons) {
-                    currentMode = ControllerMode.ResizeButtons;
-                    message = "Entering configuration mode (Resize buttons)";
-                } else {
-                    currentMode = ControllerMode.Active;
-                    VirtualControllerConfigurationLoader.saveProfile(VirtualController.this, context);
-                    message = "Exiting configuration mode";
-                }
-
-                Toast.makeText(context, message, Toast.LENGTH_SHORT).show();
-
-                buttonConfigure.invalidate();
-
-                for (VirtualControllerElement element : elements) {
-                    element.invalidate();
-                }
-            }
-        });
-
+        buttonConfigure.setImageResource(R.drawable.ic_settings);
+        buttonConfigure.setContentDescription(context.getString(R.string.v_ajustes));
+        buttonConfigure.setOnClickListener(v -> onSettings.run());
     }
 
     Handler getHandler() {
@@ -125,6 +109,7 @@ public class VirtualController {
         elements.clear();
 
         frame_layout.removeView(buttonConfigure);
+        frame_layout.removeOnLayoutChangeListener(onLayout);
     }
 
     public void setOpacity(int opacity) {
@@ -156,22 +141,20 @@ public class VirtualController {
         removeElements();
 
         DisplayMetrics screen = context.getResources().getDisplayMetrics();
+        boolean ready = frame_layout.getWidth() > 0 && frame_layout.getHeight() > 0;
+        placedWidth = ready ? frame_layout.getWidth() : screen.widthPixels;
+        placedHeight = ready ? frame_layout.getHeight() : screen.heightPixels;
 
-        int buttonSize = (int)(screen.heightPixels*0.06f);
-        FrameLayout.LayoutParams params = new FrameLayout.LayoutParams(buttonSize, buttonSize);
-        params.leftMargin = 15;
-        params.topMargin = 15;
+        VirtualControllerConfigurationLoader.createLayout(this, context, placedWidth, placedHeight);
+
+        float u = Distribucion.unidad(placedWidth, placedHeight);
+        int size = Math.round(Distribucion.RUEDA_D * u), padding = Math.round(size * .2f);
+        FrameLayout.LayoutParams params = new FrameLayout.LayoutParams(size, size);
+        params.leftMargin = Math.round(Distribucion.RUEDA_X * u) - size / 2;
+        params.topMargin = placedHeight - Math.round(Distribucion.RUEDA_Y * u) - size / 2;
+        buttonConfigure.setPadding(padding, padding, padding, padding);
         frame_layout.addView(buttonConfigure, params);
-
-        // Start with the default layout
-        VirtualControllerConfigurationLoader.createDefaultLayout(this, context);
-
-        // Apply user preferences onto the default layout
-        VirtualControllerConfigurationLoader.loadFromPreferences(this, context);
-    }
-
-    public ControllerMode getControllerMode() {
-        return currentMode;
+        frame_layout.addOnLayoutChangeListener(onLayout);
     }
 
     public ControllerInputContext getControllerInputContext() {

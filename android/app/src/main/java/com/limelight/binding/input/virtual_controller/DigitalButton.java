@@ -6,10 +6,6 @@ package com.limelight.binding.input.virtual_controller;
 
 import android.content.Context;
 import android.graphics.Canvas;
-import android.graphics.Color;
-import android.graphics.Paint;
-import android.graphics.RectF;
-import android.graphics.drawable.Drawable;
 import android.view.MotionEvent;
 
 import java.util.ArrayList;
@@ -42,8 +38,7 @@ public class DigitalButton extends VirtualControllerElement {
     }
 
     private List<DigitalButtonListener> listeners = new ArrayList<>();
-    private String text = "";
-    private int icon = -1;
+    private int dibujado;
     private long timerLongClickTimeout = 3000;
     private final Runnable longClickRunnable = new Runnable() {
         @Override
@@ -51,9 +46,6 @@ public class DigitalButton extends VirtualControllerElement {
             onLongClickCallback();
         }
     };
-
-    private final Paint paint = new Paint();
-    private final RectF rect = new RectF();
 
     private int layer;
     private DigitalButton movingButton = null;
@@ -123,43 +115,15 @@ public class DigitalButton extends VirtualControllerElement {
         listeners.add(listener);
     }
 
-    public void setText(String text) {
-        this.text = text;
-        invalidate();
-    }
-
-    public void setIcon(int id) {
-        this.icon = id;
+    /** Qué botón se dibuja, si no es el suyo (con los botones cambiados de sitio). */
+    public void setDibujado(int id) {
+        dibujado = id;
         invalidate();
     }
 
     @Override
     protected void onElementDraw(Canvas canvas) {
-        // set transparent background
-        canvas.drawColor(Color.TRANSPARENT);
-
-        paint.setTextSize(getPercent(getWidth(), 25));
-        paint.setTextAlign(Paint.Align.CENTER);
-        paint.setStrokeWidth(getDefaultStrokeWidth());
-
-        paint.setColor(isPressed() ? pressedColor : getDefaultColor());
-        paint.setStyle(Paint.Style.STROKE);
-
-        rect.left = rect.top = paint.getStrokeWidth();
-        rect.right = getWidth() - rect.left;
-        rect.bottom = getHeight() - rect.top;
-
-        canvas.drawOval(rect, paint);
-
-        if (icon != -1) {
-            Drawable d = getResources().getDrawable(icon);
-            d.setBounds(5, 5, getWidth() - 5, getHeight() - 5);
-            d.draw(canvas);
-        } else {
-            paint.setStyle(Paint.Style.FILL_AND_STROKE);
-            paint.setStrokeWidth(getDefaultStrokeWidth()/2);
-            canvas.drawText(text, getPercent(getWidth(), 50), getPercent(getHeight(), 63), paint);
-        }
+        dibujo.boton(canvas, dibujado != 0 ? dibujado : elementId, getWidth() / 2f, getHeight() / 2f, getCorrectWidth() / 2f, isPressed());
     }
 
     private void onClickCallback() {
