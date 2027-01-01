@@ -1349,6 +1349,11 @@ public class Game extends Activity implements volantis.MenuPartida.Partida, Surf
 
     @Override
     public boolean handleKeyDown(KeyEvent event) {
+        // Con el menú abierto, el mando mueve el menú y no el juego
+        if (menuVolantis.abierto()) {
+            return controllerHandler != null && ControllerHandler.isGameControllerDevice(event.getDevice()) && controllerHandler.tragar(event);
+        }
+
         // Pass-through virtual navigation keys
         if ((event.getFlags() & KeyEvent.FLAG_VIRTUAL_HARD_KEY) != 0) {
             return false;
@@ -1435,6 +1440,11 @@ public class Game extends Activity implements volantis.MenuPartida.Partida, Surf
 
     @Override
     public boolean handleKeyUp(KeyEvent event) {
+        // Con el menú abierto, el mando mueve el menú y no el juego
+        if (menuVolantis.abierto()) {
+            return controllerHandler != null && ControllerHandler.isGameControllerDevice(event.getDevice()) && controllerHandler.tragar(event);
+        }
+
         // Pass-through virtual navigation keys
         if ((event.getFlags() & KeyEvent.FLAG_VIRTUAL_HARD_KEY) != 0) {
             return false;
@@ -1531,6 +1541,25 @@ public class Game extends Activity implements volantis.MenuPartida.Partida, Surf
     @Override
     public void onBackPressed() {
         menuVolantis.alternar();
+    }
+
+    @Override
+    public void abrirMenu() {
+        if (!menuVolantis.abierto()) {
+            menuVolantis.alternar();
+        }
+    }
+
+    @Override
+    public boolean enMenu() {
+        return menuVolantis.abierto();
+    }
+
+    @Override
+    public void soltarMandos() {
+        if (controllerHandler != null) {
+            controllerHandler.soltarTodo();
+        }
     }
 
     @Override
@@ -1858,7 +1887,7 @@ public class Game extends Activity implements volantis.MenuPartida.Partida, Surf
     // NB: View is only present if called from a view callback
     private boolean handleMotionEvent(View view, MotionEvent event) {
         // Pass through mouse/touch/joystick input if we're not grabbing
-        if (!grabbedInput) {
+        if (!grabbedInput || menuVolantis.abierto()) {
             return false;
         }
 

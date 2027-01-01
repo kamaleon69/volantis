@@ -89,4 +89,13 @@
     <string name="v_cancelar">Cancelar</string>
     <string name="v_si">Sí</string>
     <string name="v_creditos_d">Software libre, GPL-3.0. Código: github.com/kamaleon69/volantis\n\nBasado en Moonlight Android, de Cameron Gutman, Diego Waxemberg y colaboradores.\n\nGrabados de dominio público o CC0. Museo de Arte de Cleveland: obras de Giovanni Battista Piranesi, Alberto Durero y Salvator Rosa, un paisaje con castillo (1554) y una tormenta en Noruega (1819). Art Institute of Chicago: obras de Hendrick Goltzius, Édouard Manet y Richard Earlom.\n\nLetras Bodoni Moda e Ysabeau, SIL Open Font License 1.1.\n\nEl nombre es un guiño a la ciudad de las novelas de George R. R. Martin. Sin relación con el autor, HBO, Valve ni Sony.</string>
+    <string name="v_atajo_menu">Atajo para abrir el menú</string>
+    <string name="v_atajo_teclado">Atajo para abrir el teclado</string>
+    <string name="v_atajo_ninguno">Sin atajo</string>
+    <string name="v_atajo_pulsa">Pulsa dos botones del mando a la vez. Se guardan en ese momento.\n\nLa cruceta y los gatillos no cuentan.</string>
+    <string name="v_atajo_serie">El atajo de siempre</string>
+    <string name="v_atajo_quitar">Quitar el atajo</string>
+    <string name="v_atajo_usado">Esos dos botones ya son el otro atajo. Prueba con otros.</string>
+    <string name="v_correr">Correr con doble empujón</string>
+    <string name="v_correr_d">Empuja dos veces el joystick hacia delante. Pulsa L3 mientras lo mantengas.</string>
 </resources>

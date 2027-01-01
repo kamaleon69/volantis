@@ -13,19 +13,23 @@ public final class MenuPartida {
         boolean mandoEnPantalla();
         void mandoEnPantalla(boolean si);
         void toggleKeyboard();
+        void soltarMandos();
         void salir();
     }
 
     private final Activity actividad;
     private final Partida partida;
-    private Hoja hoja;
+    private volatile Hoja hoja;
 
     public MenuPartida(Activity a, Partida p) { actividad = a; partida = p; }
+
+    public boolean abierto() { return hoja != null; }
 
     /** Abre el menú, o lo cierra si ya estaba. */
     public void alternar() {
         if (hoja != null) { hoja.cerrar(); return; }
         boolean touchpad = partida.tactilComoTouchpad(), mando = partida.mandoEnPantalla();
+        partida.soltarMandos();
         hoja = new Hoja(actividad, actividad.getString(R.string.v_partida)).alCerrar(() -> hoja = null);
         hoja.fila(s(R.string.v_seguir), "", () -> hoja.cerrar())
             .fila(s(R.string.v_desconectar), s(R.string.v_desconectar_d), partida::salir)

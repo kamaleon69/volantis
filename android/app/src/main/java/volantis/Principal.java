@@ -18,6 +18,8 @@ import android.preference.PreferenceManager;
 import android.text.InputFilter;
 import android.text.InputType;
 import android.util.TypedValue;
+import android.view.InputDevice;
+import android.view.KeyEvent;
 import android.view.Gravity;
 import android.view.View;
 import android.view.ViewGroup;
@@ -530,13 +532,18 @@ public final class Principal extends Activity {
         }).start();
     }
 
-    private void mandos() {
+    void mandos() {
         SharedPreferences p = PreferenceManager.getDefaultSharedPreferences(this);
         boolean pad = p.getBoolean("checkbox_touchscreen_trackpad", true), pantalla = p.getBoolean("checkbox_show_onscreen_controls", false);
         Hoja h = nueva(R.string.v_mandos);
         h.fila(getString(R.string.v_touchpad), getString(R.string.v_touchpad_d), pad, () -> { p.edit().putBoolean("checkbox_touchscreen_trackpad", true).apply(); h.cerrar(); mandos(); });
         h.fila(getString(R.string.v_directo), getString(R.string.v_directo_d), !pad, () -> { p.edit().putBoolean("checkbox_touchscreen_trackpad", false).apply(); h.cerrar(); mandos(); });
         h.fila(getString(pantalla ? R.string.v_quitar_mando : R.string.v_poner_mando), getString(R.string.v_mando_d), pantalla, () -> { p.edit().putBoolean("checkbox_show_onscreen_controls", !pantalla).apply(); h.cerrar(); mandos(); });
+        boolean correr = p.getBoolean(Atajos.CORRER, true);
+        int teclado = Atajos.leer(p, Atajos.TECLADO);
+        h.fila(getString(R.string.v_atajo_menu), Atajos.nombre(Atajos.leer(p, Atajos.MENU)), () -> { h.cerrar(); atajo(Atajos.MENU, R.string.v_atajo_menu); });
+        h.fila(getString(R.string.v_atajo_teclado), teclado == 0 ? getString(R.string.v_atajo_ninguno) : Atajos.nombre(teclado), () -> { h.cerrar(); atajo(Atajos.TECLADO, R.string.v_atajo_teclado); });
+        h.fila(getString(R.string.v_correr), getString(R.string.v_correr_d), correr, () -> { p.edit().putBoolean(Atajos.CORRER, !correr).apply(); h.cerrar(); mandos(); });
         h.fila(getString(R.string.v_gestos), "", () -> { h.cerrar(); mostrar(nueva(R.string.v_gestos).nota(getString(R.string.v_gestos_d))); });
         h.nota(getString(R.string.v_mando_fisico));
         mostrar(h);
@@ -626,6 +633,35 @@ public final class Principal extends Activity {
     }
 
     // ---------- Piezas ----------
+
+    // Crear un atajo: se leen los dos botones que se pulsen a la vez
+    private Atajos.Lectura lectura;
+    private String leyendo;
+
+    void atajo(String cual, int titulo) {
+        SharedPreferences p = PreferenceManager.getDefaultSharedPreferences(this);
+        Hoja h = nueva(titulo);
+        h.nota(getString(R.string.v_atajo_pulsa));
+        if (cual.equals(Atajos.MENU)) h.fila(Atajos.nombre(Atajos.DE_SERIE), getString(R.string.v_atajo_serie), () -> { if (Atajos.guardar(p, cual, Atajos.DE_SERIE)) { h.cerrar(); mandos(); } else decir(R.string.v_atajo_usado); });
+        else if (Atajos.leer(p, cual) != 0) h.fila(getString(R.string.v_atajo_quitar), "", () -> { Atajos.guardar(p, cual, 0); h.cerrar(); mandos(); });
+        h.fila(getString(R.string.v_cancelar), "", () -> { h.cerrar(); mandos(); });
+        mostrar(h);
+        h.alCerrar(() -> { lectura = null; if (hoja == h) hoja = null; fila.requestFocus(); });
+        lectura = new Atajos.Lectura();
+        leyendo = cual;
+    }
+
+    @Override
+    public boolean dispatchKeyEvent(KeyEvent e) {
+        int b = lectura != null && (e.getSource() & InputDevice.SOURCE_GAMEPAD) == InputDevice.SOURCE_GAMEPAD ? Atajos.boton(e.getKeyCode()) : 0;
+        if (b == 0) return super.dispatchKeyEvent(e);
+        int a = e.getRepeatCount() > 0 ? 0 : lectura.tecla(b, e.getAction() == KeyEvent.ACTION_DOWN);
+        if (a != 0) {
+            if (Atajos.guardar(PreferenceManager.getDefaultSharedPreferences(this), leyendo, a)) { hoja.cerrar(); mandos(); }
+            else decir(R.string.v_atajo_usado);
+        }
+        return true;
+    }
 
     private Hoja nueva(int t) {
         if (hoja != null) hoja.cerrar();

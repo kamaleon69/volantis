@@ -46,6 +46,9 @@ import com.limelight.nvstream.input.MouseButtonPacket;
 import com.limelight.nvstream.jni.MoonBridge;
 import com.limelight.preferences.PreferenceConfiguration;
 import com.limelight.ui.GameGestures;
+
+import volantis.Atajos;
+import volantis.Correr;
 import com.limelight.utils.Vector2d;
 
 
@@ -125,6 +128,8 @@ public class ControllerHandler implements InputManager.InputDeviceListener, UsbD
     private boolean stopped = false;
 
     private final PreferenceConfiguration prefConfig;
+    private final int atajoMenu, atajoTeclado;
+    private final Correr[] correr = new Correr[16];
     private short currentControllers, initialControllers;
 
     public ControllerHandler(Activity activityContext, NvConnection conn, GameGestures gestures, PreferenceConfiguration prefConfig) {
@@ -132,6 +137,12 @@ public class ControllerHandler implements InputManager.InputDeviceListener, UsbD
         this.conn = conn;
         this.gestures = gestures;
         this.prefConfig = prefConfig;
+        android.content.SharedPreferences ajustes = android.preference.PreferenceManager.getDefaultSharedPreferences(activityContext);
+        this.atajoMenu = Atajos.leer(ajustes, Atajos.MENU);
+        this.atajoTeclado = Atajos.leer(ajustes, Atajos.TECLADO);
+        for (int i = 0; i < correr.length; i++) {
+            correr[i] = ajustes.getBoolean(Atajos.CORRER, true) ? new Correr() : null;
+        }
 		
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
             this.deviceVibratorManager = (VibratorManager) activityContext.getSystemService(Context.VIBRATOR_MANAGER_SERVICE);
@@ -1149,7 +1160,59 @@ public class ControllerHandler implements InputManager.InputDeviceListener, UsbD
         }
     }
 
+    // Volantis: si lo pulsado es un atajo, lo ejecuta y deja esos botones fuera del juego
+    private void mirarAtajos(GenericControllerContext context) {
+        int atajo = context.inputMap;
+        if (atajo == 0 || gestures.enMenu() || (atajo != atajoMenu && atajo != atajoTeclado)) {
+            return;
+        }
+        context.tragados.tragar(atajo);
+        context.inputMap = 0;
+        mainThreadHandler.post(atajo == atajoMenu ? gestures::abrirMenu : gestures::toggleKeyboard);
+    }
+
+    // Volantis: con el menú abierto, los botones del atajo que aún no se han soltado no hacen nada
+    public boolean tragar(KeyEvent event) {
+        InputDeviceContext context = getContextForEvent(event);
+        if (context == null) {
+            return false;
+        }
+        int keyCode = handleRemapping(context, event);
+        int boton = Atajos.boton(prefConfig.flipFaceButtons ? handleFlipFaceButtons(keyCode) : keyCode);
+        if (!context.tragados.tiene(boton)) {
+            return false;
+        }
+        if (event.getAction() == KeyEvent.ACTION_UP) {
+            context.tragados.soltar(boton);
+        }
+        return true;
+    }
+
+    // Volantis: suelta en el PC todo lo que esté pulsado, antes de abrir el menú
+    public void soltarTodo() {
+        for (int i = 0; i < inputDeviceContexts.size(); i++) {
+            soltar(inputDeviceContexts.valueAt(i));
+        }
+        for (int i = 0; i < usbDeviceContexts.size(); i++) {
+            soltar(usbDeviceContexts.valueAt(i));
+        }
+        soltar(defaultContext);
+    }
+
+    private void soltar(GenericControllerContext context) {
+        context.inputMap = 0;
+        context.leftTrigger = context.rightTrigger = 0;
+        context.leftStickX = context.leftStickY = context.rightStickX = context.rightStickY = 0;
+        if (context.assignedControllerNumber) {
+            sendControllerInputPacket(context);
+        }
+    }
+
     private void sendControllerInputPacket(GenericControllerContext originalContext) {
+        if (gestures.enMenu()) {
+            return;
+        }
+
         assignControllerNumberIfNeeded(originalContext);
 
         // Take the context's controller number and fuse all inputs with the same number
@@ -1252,6 +1315,10 @@ public class ControllerHandler implements InputManager.InputDeviceListener, UsbD
                     (short)0, (byte)0, (byte)0, (short)0, (short)0, (short)0, (short)0);
         }
         else {
+            if (controllerNumber >= 0 && controllerNumber < correr.length && correr[controllerNumber] != null &&
+                    correr[controllerNumber].mover(leftStickX, leftStickY, android.os.SystemClock.uptimeMillis())) {
+                inputMap |= ControllerPacket.LS_CLK_FLAG;
+            }
             conn.sendControllerInput(controllerNumber, getActiveControllerMask(),
                     inputMap,
                     leftTrigger, rightTrigger,
@@ -2449,6 +2516,8 @@ public class ControllerHandler implements InputManager.InputDeviceListener, UsbD
             return false;
         }
 
+        context.tragados.soltar(Atajos.boton(keyCode));
+
         // Check if we're emulating the select button
         if ((context.emulatingButtonFlags & ControllerHandler.EMULATING_SELECT) != 0)
         {
@@ -2490,11 +2559,6 @@ public class ControllerHandler implements InputManager.InputDeviceListener, UsbD
         }
 
         sendControllerInputPacket(context);
-
-        if (context.pendingExit && context.inputMap == 0) {
-            // All buttons from the quit combo are lifted. Finish the activity now.
-            activityContext.finish();
-        }
 
         return true;
     }
@@ -2661,12 +2725,9 @@ public class ControllerHandler implements InputManager.InputDeviceListener, UsbD
             return false;
         }
 
-        // Start+Back+LB+RB is the quit combo
-        if (context.inputMap == (ControllerPacket.BACK_FLAG | ControllerPacket.PLAY_FLAG |
-                                 ControllerPacket.LB_FLAG | ControllerPacket.RB_FLAG)) {
-            // Wait for the combo to lift and then finish the activity
-            context.pendingExit = true;
-        }
+        // Volantis: ninguna combinación corta la partida; el atajo abre el menú, y desde ahí se sale
+        context.inputMap = context.tragados.quitar(context.inputMap);
+        mirarAtajos(context);
 
         // Start+LB acts like select for controllers with one button
         if (!context.hasSelect) {
@@ -2737,7 +2798,8 @@ public class ControllerHandler implements InputManager.InputDeviceListener, UsbD
         defaultContext.leftTrigger = leftTrigger;
         defaultContext.rightTrigger = rightTrigger;
 
-        defaultContext.inputMap = buttonFlags;
+        defaultContext.inputMap = defaultContext.tragados.estado(buttonFlags);
+        mirarAtajos(defaultContext);
 
         sendControllerInputPacket(defaultContext);
     }
@@ -2776,7 +2838,8 @@ public class ControllerHandler implements InputManager.InputDeviceListener, UsbD
         context.leftTrigger = (byte)(leftTrigger * 0xFF);
         context.rightTrigger = (byte)(rightTrigger * 0xFF);
 
-        context.inputMap = buttonFlags;
+        context.inputMap = context.tragados.estado(buttonFlags);
+        mirarAtajos(context);
 
         sendControllerInputPacket(context);
     }
@@ -2803,6 +2866,7 @@ public class ControllerHandler implements InputManager.InputDeviceListener, UsbD
     }
 
     class GenericControllerContext {
+        final Atajos.Tragados tragados = new Atajos.Tragados();
         public int id;
         public boolean external;
 
@@ -2925,7 +2989,6 @@ public class ControllerHandler implements InputManager.InputDeviceListener, UsbD
         public boolean searchIsMode;
         public boolean ignoreBack;
         public boolean hasJoystickAxes;
-        public boolean pendingExit;
         public boolean isDualShockStandaloneTouchpad;
 
         public int emulatingButtonFlags = 0;

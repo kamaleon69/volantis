@@ -90,4 +90,13 @@
     <string name="v_cancelar">Cancel</string>
     <string name="v_si">Yes</string>
     <string name="v_creditos_d">Free software, GPL-3.0. Source: github.com/kamaleon69/volantis\n\nBased on Moonlight Android, by Cameron Gutman, Diego Waxemberg and contributors.\n\nEngravings, public domain or CC0. Cleveland Museum of Art: works by Giovanni Battista Piranesi, Albrecht Dürer and Salvator Rosa, and a landscape with a castle (1554) and a storm off Norway (1819). Art Institute of Chicago: works by Hendrick Goltzius, Édouard Manet and Richard Earlom.\n\nTypefaces Bodoni Moda and Ysabeau, SIL Open Font License 1.1.\n\nThe name is a nod to the city in George R. R. Martin\'s novels. Not related to the author, HBO, Valve or Sony.</string>
+    <string name="v_atajo_menu">Shortcut to open the menu</string>
+    <string name="v_atajo_teclado">Shortcut to open the keyboard</string>
+    <string name="v_atajo_ninguno">No shortcut</string>
+    <string name="v_atajo_pulsa">Press two gamepad buttons at the same time. They are saved right away.\n\nThe D-pad and triggers don\'t count.</string>
+    <string name="v_atajo_serie">The default shortcut</string>
+    <string name="v_atajo_quitar">Remove the shortcut</string>
+    <string name="v_atajo_usado">Those two buttons are already the other shortcut. Try different ones.</string>
+    <string name="v_correr">Double push to run</string>
+    <string name="v_correr_d">Push the stick forward twice. It holds L3 while you keep pushing.</string>
 </resources>

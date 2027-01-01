@@ -70,4 +70,22 @@ public class PantallaTest {
     @Test public void hieloAlto() throws IOException { captura(abrir(ALTO, pc(ComputerDetails.State.OFFLINE)), "hielo-alto"); }
     @Test public void sinPc() throws IOException { captura(abrir(ANCHO, null), "sin-pc"); }
     @Test public void ajustes() throws IOException { Principal p = abrir(ALTO, pc(ComputerDetails.State.ONLINE)); p.ajustes(); captura(p, "ajustes"); }
+
+    private static void boton(Principal p, int accion, int tecla) {
+        p.dispatchKeyEvent(new android.view.KeyEvent(0, 0, accion, tecla, 0, 0, 1, 0, 0, android.view.InputDevice.SOURCE_GAMEPAD));
+    }
+
+    @Test public void creaUnAtajoPulsandoDosBotones() throws IOException {
+        Principal p = abrir(ALTO, pc(ComputerDetails.State.ONLINE));
+        android.content.SharedPreferences s = android.preference.PreferenceManager.getDefaultSharedPreferences(p);
+        p.atajo(Atajos.TECLADO, com.limelight.R.string.v_atajo_teclado);
+        captura(p, "atajo");
+        boton(p, 0, android.view.KeyEvent.KEYCODE_BUTTON_START);
+        boton(p, 0, android.view.KeyEvent.KEYCODE_BUTTON_SELECT); // el del menú: no lo deja repetir
+        assertEquals(0, Atajos.leer(s, Atajos.TECLADO));
+        boton(p, 1, android.view.KeyEvent.KEYCODE_BUTTON_START);
+        boton(p, 0, android.view.KeyEvent.KEYCODE_BUTTON_THUMBR);
+        assertEquals("SELECT + R3", Atajos.nombre(Atajos.leer(s, Atajos.TECLADO)));
+        captura(p, "mandos");
+    }
 }
