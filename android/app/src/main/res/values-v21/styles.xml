@@ -9,6 +9,7 @@
         <item name="android:colorAccent">@color/v_brasa</item>
         <item name="android:colorPrimary">@color/v_noche</item>
         <item name="android:colorBackground">@color/v_noche_alta</item>
+        <item name="android:colorBackgroundFloating">@color/v_noche_alta</item>
         <item name="android:textColorPrimary">@color/v_crema</item>
         <item name="android:statusBarColor">@color/v_noche</item>
         <item name="android:navigationBarColor">@color/v_noche</item>

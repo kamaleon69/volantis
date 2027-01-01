@@ -28,10 +28,10 @@ public final class MenuPartida {
         boolean touchpad = partida.tactilComoTouchpad(), mando = partida.mandoEnPantalla();
         hoja = new Hoja(actividad, actividad.getString(R.string.v_partida)).alCerrar(() -> hoja = null);
         hoja.fila(s(R.string.v_seguir), "", () -> hoja.cerrar())
+            .fila(s(R.string.v_desconectar), s(R.string.v_desconectar_d), partida::salir)
             .fila(s(R.string.v_teclado), s(R.string.v_teclado_d), () -> { hoja.cerrar(); partida.toggleKeyboard(); })
             .fila(s(mando ? R.string.v_quitar_mando : R.string.v_poner_mando), s(R.string.v_mando_d), () -> { hoja.cerrar(); partida.mandoEnPantalla(!mando); })
-            .fila(s(touchpad ? R.string.v_usar_directo : R.string.v_usar_touchpad), s(touchpad ? R.string.v_directo_d : R.string.v_touchpad_d), () -> { hoja.cerrar(); partida.tactilComoTouchpad(!touchpad); })
-            .fila(s(R.string.v_desconectar), s(R.string.v_desconectar_d), partida::salir);
+            .fila(s(touchpad ? R.string.v_usar_directo : R.string.v_usar_touchpad), s(touchpad ? R.string.v_directo_d : R.string.v_touchpad_d), () -> { hoja.cerrar(); partida.tactilComoTouchpad(!touchpad); });
         hoja.abrir((ViewGroup) actividad.findViewById(android.R.id.content));
     }
 

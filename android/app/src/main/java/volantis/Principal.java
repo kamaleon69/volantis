@@ -264,6 +264,7 @@ public final class Principal extends Activity {
         abajo.addView(detalle);
 
         fila = new FilaArcos(this, this::alMover);
+        fila.setFocusedByDefault(true);
         float alturaArco = alto ? Math.min(al * .30f, an * .58f) : Math.min(al * .36f, 260);
         fila.medidas(Letra.dp(this, alturaArco * .71f), Letra.dp(this, alturaArco));
         LinearLayout.LayoutParams pf = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
@@ -332,7 +333,7 @@ public final class Principal extends Activity {
         firma = f.toString();
 
         // Al cambiar de PC, o de hielo a fuego, se empieza por la primera opción.
-        String ahora = (pc == null ? "" : pc.uuid) + fuego;
+        String ahora = (pc == null ? "" : pc.uuid) + fuego + juegos.isEmpty();
         String antes = ahora.equals(escena) ? elegido : "";
         escena = ahora;
         opciones = fuego ? deFuego(pc, juegos) : deHielo(pc);
@@ -349,8 +350,12 @@ public final class Principal extends Activity {
         String n = Apodos.del(this, pc);
         if (pc.state == ComputerDetails.State.UNKNOWN) return getString(R.string.v_buscando, n);
         if (pc.state == ComputerDetails.State.OFFLINE) return getString(R.string.v_dormido, n);
-        boolean casa = pc.activeAddress != null && pc.activeAddress.equals(pc.localAddress);
-        return getString(casa ? R.string.v_en_casa : R.string.v_fuera, n);
+        return getString(enCasa(pc.activeAddress) ? R.string.v_en_casa : R.string.v_fuera, n);
+    }
+
+    /** Las direcciones de las redes de casa; las de Internet son las demás. */
+    static boolean enCasa(ComputerDetails.AddressTuple a) {
+        return a != null && a.address.matches("10\\..*|192\\.168\\..*|172\\.(1[6-9]|2\\d|3[01])\\..*|(?i)(169\\.254\\.|fe80:|f[cd]..:).*");
     }
 
     private FilaArcos.Opcion opcion(String clave, int t, int d, int arco, Runnable r) {

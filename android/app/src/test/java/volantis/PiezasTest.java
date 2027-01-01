@@ -51,6 +51,11 @@ public class PiezasTest {
         assertEquals(Apodos.MAXIMO, Apodos.limpiar("🦎".repeat(50)).codePointCount(0, Apodos.limpiar("🦎".repeat(50)).length()));
     }
 
+    @Test public void distingueCasaDeInternet() {
+        for (String a : new String[]{"192.168.1.20", "10.0.2.2", "172.20.0.1", "fe80::1", "fd12::1"}) assertTrue(a, Principal.enCasa(Principal.direccion(a)));
+        for (String a : new String[]{"83.45.12.7", "172.32.0.1", "100.70.1.1", "2a02::1", "casa.ejemplo.es"}) assertFalse(a, Principal.enCasa(Principal.direccion(a)));
+    }
+
     @Test public void entiendeDirecciones() {
         assertEquals("192.168.1.20:47989", Principal.direccion(" 192.168.1.20 ").toString());
         assertEquals("casa.ejemplo.es:5000", Principal.direccion("casa.ejemplo.es:5000").toString());
