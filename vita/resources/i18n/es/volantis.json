@@ -34,7 +34,15 @@
         "about": "Acerca de",
         "about_caption": "Las crónicas",
         "files": "Archivos",
-        "files_caption": "Lo que has colgado en el PC"
+        "files_caption": "Lo que has colgado en el PC",
+        "power": "Encender",
+        "power_caption": "Con el enchufe: da corriente al PC apagado",
+        "power_confirm": "Se cortará la corriente del PC 10 segundos. Si está encendido, se perderá lo no guardado. Hazlo solo si está apagado.",
+        "power_yes": "Encender",
+        "power_no": "Cancelar",
+        "powering": "Avisando al enchufe...",
+        "powering_hint": "El PC tarda un par de minutos en estar listo.",
+        "power_failed": "El enchufe no ha respondido. Revisa la conexión a Internet."
     },
     "apps": {
         "locating": "Buscando tu PC...",

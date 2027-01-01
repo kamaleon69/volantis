@@ -43,6 +43,7 @@ class HomeView : public brls::Box
         Controls,
         Files,
         Wake,
+        Power,
         Add,
         Host,
         Settings,
@@ -68,6 +69,10 @@ class HomeView : public brls::Box
     void requestStatus();
     void play(const std::string& app);
     void wake();
+    void powerOn();
+    void learnPlug(const HostInfo& host);
+    std::string plugFile() const;
+    std::chrono::steady_clock::time_point plugAsked {};
     void openHost();
     void checkForUpdate();
     void installUpdate();

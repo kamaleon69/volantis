@@ -106,6 +106,9 @@ class Archivos {
     }
     const huella = this.#quien(peticion);
     if (!huella) return fin(401);
+    // Sin enchufe puesto no se molesta pidiendo permiso.
+    const enchufe = this.almacen.leer('enchufe');
+    if (peticion.url === '/enchufe' && !enchufe) return fin(404);
     if (!this.#permitidos()[huella]) {
       if (!this.pendientes.has(huella) && this.pendientes.size < 4) {
         this.pendientes.set(huella, { nombre: limpiar(peticion.headers['x-volantis-nombre'] || 'Aparato').slice(0, 30) });
@@ -113,6 +116,7 @@ class Archivos {
       }
       return fin(403, 'pendiente');
     }
+    if (peticion.url === '/enchufe') return fin(200, `${enchufe.servidor}\n${enchufe.clave}\n${enchufe.id}\n`);
     if (peticion.url === '/archivos') {
       return fin(200, this.lista().map((a) => `${a.id}\t${a.tam}\t${Math.round((a.caduca - this.ahora()) / 1000)}\t${a.sha256}\t${a.nombre}\n`).join(''));
     }

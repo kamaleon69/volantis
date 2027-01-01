@@ -160,6 +160,7 @@ files::Result signedGet(const std::string& address, const std::string& keyDir, c
     return status == 200 ? files::Result::Ok
         : status == 403  ? files::Result::Pending
         : status == 0    ? files::Result::Unreachable
+        : status == 404  ? files::Result::Missing
                          : files::Result::Failed;
 }
 
@@ -234,12 +235,18 @@ std::vector<Entry> parseList(const std::string& body)
     return out;
 }
 
+Result fetchText(const std::string& address, const std::string& keyDir, const std::string& path, std::string& body)
+{
+    body.clear();
+    Sink sink;
+    sink.text = &body;
+    return signedGet(address, keyDir, path, sink);
+}
+
 Result list(const std::string& address, const std::string& keyDir, std::vector<Entry>& entries)
 {
     std::string body;
-    Sink sink;
-    sink.text           = &body;
-    const Result result = signedGet(address, keyDir, "/archivos", sink);
+    const Result result = fetchText(address, keyDir, "/archivos", body);
     if (result == Result::Ok)
         entries = parseList(body);
     return result;

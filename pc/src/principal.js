@@ -6,6 +6,7 @@ const { Volantis } = require('./nucleo/volantis');
 const actualizar = require('./nucleo/actualizar');
 const windows = require('./nucleo/windows');
 const { Archivos } = require('./nucleo/archivos');
+const enchufe = require('./nucleo/enchufe');
 const { urlDeAcceso } = require('./nucleo/juegos');
 
 const PRUEBA = !app.isPackaged && process.env.VOLANTIS_PRUEBA;
@@ -22,7 +23,7 @@ class Almacen {
     try { return JSON.parse(safeStorage.decryptString(Buffer.from(v.cifrado, 'base64'))); } catch { return null; }
   }
   guardar(k, v) {
-    if (k === 'acceso') {
+    if (k === 'acceso' || (k === 'enchufe' && v)) {
       if (!safeStorage.isEncryptionAvailable() && !PRUEBA) throw new Error('Windows no deja guardar la contraseña de forma segura');
       if (!PRUEBA) v = { cifrado: safeStorage.encryptString(JSON.stringify(v)).toString('base64') };
     }
@@ -74,7 +75,7 @@ const ordenes = {
   estado: async () => {
     const tramo = (s) => (s > 3600 ? Math.ceil(s / 3600) * 3600 : Math.ceil(s / 600) * 600); // cambia poco: repintar borraría lo escrito
     const colgados = archivos.lista().map(({ id, nombre, tam, caduca }) => ({ id, nombre, tam, quedan: tramo((caduca - Date.now()) / 1000) }));
-    return { ...await volantis.estado(), archivos: colgados, esperando: archivos.esperando(), permitidos: archivos.permitidos(), archivosError };
+    return { ...await volantis.estado(), archivos: colgados, esperando: archivos.esperando(), permitidos: archivos.permitidos(), archivosError, enchufe: volantis.almacen.leer('enchufe')?.id || '' };
   },
   colgarArchivos: async () => {
     let rutas = PRUEBA && process.env.VOLANTIS_ELEGIR ? [process.env.VOLANTIS_ELEGIR] : null;
@@ -82,6 +83,9 @@ const ordenes = {
     for (const ruta of rutas) await archivos.colgar(ruta);
   },
   quitarArchivo: (id) => archivos.quitar(String(id)),
+  // Solo se guarda si Shelly contesta por ese enchufe.
+  ponerEnchufe: async (datos) => { const e = enchufe.validar(datos); await enchufe.probar(e); volantis.almacen.guardar('enchufe', e); },
+  quitarEnchufe: () => volantis.almacen.guardar('enchufe', null),
   permitirAparato: (huella, si) => archivos.permitir(String(huella), si === true),
   olvidarAparato: (huella) => archivos.olvidar(String(huella)),
   preparar: () => volantis.preparar(avisar),

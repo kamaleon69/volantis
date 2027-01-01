@@ -34,7 +34,15 @@
         "about": "About",
         "about_caption": "The chronicles",
         "files": "Files",
-        "files_caption": "What you have hung on the PC"
+        "files_caption": "What you have hung on the PC",
+        "power": "Power on",
+        "power_caption": "With the plug: feeds a PC that is off",
+        "power_confirm": "The PC loses power for 10 seconds. If it is on, unsaved work is lost. Only do this if it is off.",
+        "power_yes": "Power on",
+        "power_no": "Cancel",
+        "powering": "Telling the plug...",
+        "powering_hint": "The PC takes a couple of minutes to be ready.",
+        "power_failed": "The plug did not answer. Check the Internet connection."
     },
     "apps": {
         "locating": "Looking for your PC...",

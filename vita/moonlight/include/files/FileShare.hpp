@@ -29,6 +29,7 @@ enum class Result
     Ok,
     Pending,     // The PC has not allowed this console yet
     Unreachable, // Volantis on the PC does not answer
+    Missing, // The PC says there is no such thing
     Failed,
 };
 
@@ -38,6 +39,8 @@ std::vector<Entry> parseList(const std::string& body);
 std::string safeName(const std::string& name);
 
 // keyDir holds client.pem and key.pem.
+// A signed request whose answer is a short text.
+Result fetchText(const std::string& address, const std::string& keyDir, const std::string& path, std::string& body);
 Result list(const std::string& address, const std::string& keyDir, std::vector<Entry>& entries);
 // progress receives 0 to 100. `saved` is where it ended up; nothing is left behind on failure.
 Result download(const std::string& address, const std::string& keyDir, const Entry& entry, const std::string& folder,

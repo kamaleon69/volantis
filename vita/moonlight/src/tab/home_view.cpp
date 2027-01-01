@@ -15,6 +15,8 @@
 #include "tab/add_host_tab.hpp"
 #include "tab/controls_view.hpp"
 #include "tab/files_view.hpp"
+#include "files/PowerPlug.hpp"
+#include "GameStreamClient.hpp"
 #include "tab/host_menu_tab.hpp"
 #include "tab/settings_tab.hpp"
 #include "utils/dialog_utils.h"
@@ -175,7 +177,12 @@ void HomeView::buildItems()
         add(Tile::Files, "files", "a_mesa_juegos.png");
     }
     else if (!hosts.empty())
+    {
         add(Tile::Wake, "wake", "a_dragon.png");
+        files::plug::Plug plug;
+        if (files::plug::load(plugFile(), plug))
+            add(Tile::Power, "power", "a_partida.png");
+    }
     add(Tile::Add, "add", "a_cuervo.png");
     if (!hosts.empty())
         add(Tile::Host, "host", "a_torre.png");
@@ -225,6 +232,9 @@ void HomeView::activate()
             break;
         case Tile::Files:
             FilesView::open(hosts[current]);
+            break;
+        case Tile::Power:
+            powerOn();
             break;
         case Tile::Wake:
             wake();
@@ -307,6 +317,11 @@ void HomeView::showStatus(const network::HostStatus& status)
         const int ping     = std::max(1, status.roundTripMs);
         where              = hosts[current].name + ", " + text(isHome ? "at_home" : "away") + " · " + std::to_string(ping) + " ms";
         warning            = ping > 45 ? text("slow_hint") : status.busy ? text("busy_hint") : "";
+        if (isHome && std::chrono::steady_clock::now() - plugAsked > std::chrono::minutes(1))
+        {
+            plugAsked = std::chrono::steady_clock::now();
+            learnPlug(hosts[current]);
+        }
     }
     if (state != before && (state == State::Asleep || before == State::Asleep))
     {
@@ -347,6 +362,54 @@ void HomeView::openHost()
     auto* frame = new brls::AppletFrame(HostMenuTab::create(hosts[current]));
     frame->setTitle(hosts[current].name);
     brls::Application::pushActivity(new brls::Activity(frame));
+}
+
+std::string HomeView::plugFile() const
+{
+    return "ux0:data/volantis/plug-" + files::safeName(hosts[current].name) + ".txt";
+}
+
+// At home the PC says which plug feeds it, to be able to switch it on from elsewhere.
+void HomeView::learnPlug(const HostInfo& host)
+{
+    std::thread([host, file = plugFile()]()
+        {
+        if (GameStreamClient::instance().getKeyDirFor(host.ip).empty())
+            GameStreamClient::instance().verifyPairing(host);
+        const std::string keyDir = GameStreamClient::instance().getKeyDirFor(host.ip);
+        if (!keyDir.empty())
+            files::plug::learn(host.ip, keyDir, file); })
+        .detach();
+}
+
+void HomeView::powerOn()
+{
+    files::plug::Plug plug;
+    if (!files::plug::load(plugFile(), plug))
+        return;
+    auto* confirm = new brls::Dialog(text("power_confirm"));
+    confirm->addButton(text("power_no"), []() { });
+    confirm->addButton(text("power_yes"), [this, state = worker, plug]()
+        {
+        brls::Application::notify(text("powering"));
+        std::thread([this, state, plug]()
+            {
+            const bool sent = files::plug::powerCycle(plug, "app0:resources/cacert.pem");
+            brls::sync([this, state, sent]()
+                {
+                if (!sent)
+                {
+                    brls::Application::notify(text("power_failed"));
+                    return;
+                }
+                if (!state->alive.load())
+                    return;
+                waking       = true;
+                wakeDeadline = std::chrono::steady_clock::now() + std::chrono::minutes(3);
+                nextCheck    = {};
+                warning      = text("powering_hint"); }); })
+            .detach(); });
+    confirm->open();
 }
 
 void HomeView::wake()

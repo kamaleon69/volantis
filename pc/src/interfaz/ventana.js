@@ -51,14 +51,31 @@ function apodo(actual, etiqueta, guardar, hecho) {
 // Qué se está emparejando: da el nombre con el que sale en la lista.
 let tipo = 'vita';
 
+// Lo que se va escribiendo sobrevive a los repintados.
+const datosEnchufe = { servidor: '', clave: '', id: '' };
+function cajaEnchufe() {
+  const titulo = crear('summary', {}, 'Encender este PC desde fuera con un enchufe Shelly');
+  if (estado.enchufe) return crear('details', { clase: 'caja', open: true }, titulo, p(`Enchufe ${estado.enchufe} puesto. Abre Volantis en la Vita una vez en casa para que lo aprenda. Después, estando fuera y con el PC apagado, sale el arco Encender.`, 'texto'), crear('div', { clase: 'fila' }, boton('Quitar el enchufe', () => hacer(() => volantis.quitarEnchufe(), 'Enchufe quitado'))));
+  const campo = (k, t, tipo = 'text') => crear('label', { clase: 'fila' }, t, crear('input', { type: tipo, value: datosEnchufe[k], maxLength: 400, spellcheck: false, autocomplete: 'off', oninput: (e) => { datosEnchufe[k] = e.target.value; } }));
+  return crear('details', { clase: 'caja', open: abiertoEnchufe, ontoggle: (e) => { abiertoEnchufe = e.target.open; } }, titulo,
+    crear('ol', { clase: 'texto' },
+      crear('li', {}, 'Conecta el PC al enchufe y añade el enchufe en la app Shelly del móvil, con una cuenta.'),
+      crear('li', {}, 'En la BIOS del PC, pon «Restore on AC Power Loss» en «Power On».'),
+      crear('li', {}, 'En la app Shelly: Ajustes de usuario, «Authorization cloud key». Copia el servidor y la clave.'),
+      crear('li', {}, 'En el enchufe: Ajustes, Información del dispositivo. Copia el «Device Id».')),
+    campo('servidor', 'Servidor'), campo('clave', 'Clave', 'password'), campo('id', 'Device Id'),
+    crear('div', { clase: 'fila' }, boton('Guardar y probar', () => hacer(async () => { await volantis.ponerEnchufe(datosEnchufe); datosEnchufe.clave = ''; }, 'Enchufe guardado'), 'oro')));
+}
+let abiertoEnchufe = false;
+
 const vistas = {
   archivos() {
     const hijos = [crear('h2', {}, 'Archivos'), p('Cuelga aquí un archivo, por ejemplo un VPK, y bájalo en la Vita desde el arco Archivos. A las 48 horas se borra de aquí. Solo funciona en casa, en la misma red.')];
     if (estado.archivosError) hijos.push(crear('div', { clase: 'caja' }, crear('p', {}, crear('span', { clase: 'punto regular' }), estado.archivosError)));
-    for (const a of estado.esperando) hijos.push(crear('div', { clase: 'caja fila' }, crear('span', {}, crear('span', { clase: 'punto regular' }), `${a.nombre} quiere ver tus archivos.`), boton('Permitir', () => hacer(() => volantis.permitirAparato(a.huella, true), 'Permitido. En el aparato, vuelve a entrar en Archivos.'), 'oro'), boton('No', () => hacer(() => volantis.permitirAparato(a.huella, false)))));
+    for (const a of estado.esperando) hijos.push(crear('div', { clase: 'caja fila' }, crear('span', {}, crear('span', { clase: 'punto regular' }), `${a.nombre} quiere acceder a tus archivos y a tu enchufe.`), boton('Permitir', () => hacer(() => volantis.permitirAparato(a.huella, true), 'Permitido. En el aparato, vuelve a entrar en Archivos.'), 'oro'), boton('No', () => hacer(() => volantis.permitirAparato(a.huella, false)))));
     for (const a of estado.archivos) hijos.push(crear('div', { clase: 'caja fila' }, crear('span', {}, a.nombre, crear('small', {}, ` · ${peso(a.tam)} · quedan ${queda(a.quedan)}`)), boton('Quitar', () => hacer(() => volantis.quitarArchivo(a.id), 'Quitado'))));
     hijos.push(crear('div', { clase: 'fila' }, boton('Colgar un archivo', () => hacer(() => volantis.colgarArchivos()), 'oro')));
-    for (const a of estado.permitidos) hijos.push(crear('div', { clase: 'fila' }, crear('span', { clase: 'texto suave' }, `${a.nombre} puede ver tus archivos.`), boton('Quitar permiso', () => hacer(() => volantis.olvidarAparato(a.huella), 'Permiso quitado'))));
+    for (const a of estado.permitidos) hijos.push(crear('div', { clase: 'fila' }, crear('span', { clase: 'texto suave' }, `${a.nombre} tiene permiso.`), boton('Quitar permiso', () => hacer(() => volantis.olvidarAparato(a.huella), 'Permiso quitado'))));
     return hijos;
   },
   preparar() {
@@ -150,7 +167,7 @@ const vistas = {
   fuera() {
     if (estado.sunshine !== 'listo') return primeroPreparar();
     const f = estado.fuera; const hijos = [crear('h2', {}, 'Jugar desde otra casa')];
-    if (!f) return [...hijos, p('Volantis mira si tu router deja entrar a tus dispositivos desde fuera, lo prepara y guarda la dirección de tu casa. Se pregunta solo a tu router.'), crear('div', { clase: 'fila' }, boton('Comprobar', mirar, 'oro'))];
+    if (!f) return [...hijos, p('Volantis mira si tu router deja entrar a tus dispositivos desde fuera, lo prepara y guarda la dirección de tu casa. Se pregunta solo a tu router.'), crear('div', { clase: 'fila' }, boton('Comprobar', mirar, 'oro')), cajaEnchufe()];
     const caja = (color, ...t) => crear('div', { clase: 'caja' }, crear('p', {}, crear('span', { clase: `punto ${color}` }), ...t));
     if (f.clase === 'compartida') hijos.push(caja('mal', 'Tu operadora comparte una misma dirección entre varias casas (CG-NAT), así que nadie puede entrar desde fuera. Llama y pide «salir de CG-NAT» o «una IP pública». Suele ser gratis.'));
     else if (f.clase === 'doble-router') hijos.push(caja('mal', 'Hay dos routers, uno detrás de otro. Pon el de la operadora en modo puente, o abre los puertos también en él.'));
@@ -165,6 +182,7 @@ const vistas = {
     hijos.push(crear('div', { clase: 'fila' }, boton('Comprobar otra vez', mirar, 'oro'), f.enlace && boton('Abrir mi router', () => volantis.abrirRouter()), campo, boton('Guardar dirección', () => hacer(() => volantis.ponerDireccion(campo.value), 'Dirección guardada'))));
     hijos.push(p('Después, abre Volantis en la Vita una vez con el Wi-Fi de casa: aprende la dirección sola. Ya puedes probar desde otra casa o con los datos del móvil.', 'texto suave'));
     hijos.push(crear('div', { clase: 'caja fila' }, crear('span', { clase: 'texto' }, crear('span', { clase: `punto ${estado.despertar ? 'bien' : ''}` }), estado.despertar ? 'La Vita puede despertar este PC en casa. Déjalo en Suspender, no lo apagues.' : 'Despertar el PC desde la Vita, estando en casa y con el PC suspendido.'), !estado.despertar && boton('Permitir', () => hacer(() => volantis.permitirDespertar(), 'Listo. Deja el PC en Suspender en vez de apagarlo.'))));
+    hijos.push(cajaEnchufe());
     return hijos;
   },
 };
