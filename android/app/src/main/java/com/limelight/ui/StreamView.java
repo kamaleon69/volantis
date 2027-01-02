@@ -5,10 +5,24 @@ import android.content.Context;
 import android.util.AttributeSet;
 import android.view.KeyEvent;
 import android.view.SurfaceView;
+import android.view.inputmethod.EditorInfo;
+import android.view.inputmethod.InputConnection;
+
+import volantis.TecladoMovil;
 
 public class StreamView extends SurfaceView {
     private double desiredAspectRatio;
     private InputCallbacks inputCallbacks;
+    private TecladoMovil.Salida salidaTeclado;
+
+    public void setSalidaTeclado(TecladoMovil.Salida salida) {
+        this.salidaTeclado = salida;
+    }
+
+    @Override
+    public InputConnection onCreateInputConnection(EditorInfo info) {
+        return salidaTeclado == null ? null : new TecladoMovil(this, info, salidaTeclado);
+    }
 
     public void setDesiredAspectRatio(double aspectRatio) {
         this.desiredAspectRatio = aspectRatio;

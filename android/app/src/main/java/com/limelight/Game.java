@@ -244,6 +244,22 @@ public class Game extends Activity implements volantis.MenuPartida.Partida, Surf
         streamView.setOnGenericMotionListener(this);
         streamView.setOnKeyListener(this);
         streamView.setInputCallbacks(this);
+        streamView.setSalidaTeclado(new volantis.TecladoMovil.Salida() {
+            private boolean listo() { return conn != null && connected && grabbedInput && !menuVolantis.abierto(); }
+
+            @Override
+            public void texto(String t) {
+                if (listo()) conn.sendUtf8Text(t);
+            }
+
+            @Override
+            public void tecla(short vk) {
+                if (!listo()) return;
+                vk |= (short) 0x8000; // como el resto de teclas de Moonlight
+                conn.sendKeyboardInput(vk, KeyboardPacket.KEY_DOWN, getModifierState(), (byte) 0);
+                conn.sendKeyboardInput(vk, KeyboardPacket.KEY_UP, getModifierState(), (byte) 0);
+            }
+        });
 
         // Listen for touch events on the background touch view to enable trackpad mode
         // to work on areas outside of the StreamView itself. We use a separate View
@@ -1349,6 +1365,11 @@ public class Game extends Activity implements volantis.MenuPartida.Partida, Surf
         return modifier;
     }
 
+    /** Con Ctrl, Alt o Windows pulsados es un atajo, no un carácter. */
+    private boolean conAtajo(KeyEvent event) {
+        return ((modifierFlags | getModifierState(event)) & (KeyboardPacket.MODIFIER_CTRL | KeyboardPacket.MODIFIER_ALT | KeyboardPacket.MODIFIER_META)) != 0;
+    }
+
     private byte getModifierState() {
         return (byte) modifierFlags;
     }
@@ -1412,6 +1433,13 @@ public class Game extends Activity implements volantis.MenuPartida.Partida, Surf
             // Pass through keyboard input if we're not grabbing
             if (!grabbedInput) {
                 return false;
+            }
+
+            // Volantis: los símbolos de un teclado en pantalla van como texto
+            String texto = volantis.TecladoMovil.textoDe(event, conAtajo(event));
+            if (texto != null) {
+                conn.sendUtf8Text(texto);
+                return true;
             }
 
             // We'll send it as a raw key event if we have a key mapping, otherwise we'll send it
@@ -1500,6 +1528,10 @@ public class Game extends Activity implements volantis.MenuPartida.Partida, Surf
             // Pass through keyboard input if we're not grabbing
             if (!grabbedInput) {
                 return false;
+            }
+
+            if (volantis.TecladoMovil.textoDe(event, conAtajo(event)) != null) {
+                return true;
             }
 
             short translated = keyboardTranslator.translate(event.getKeyCode(), event.getDeviceId());
